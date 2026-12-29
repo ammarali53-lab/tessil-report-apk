@@ -1,6 +1,7 @@
 package com.tessil.dailyreport;
 
 import android.app.Activity;
+import android.content.ClipData;
 import android.content.Context;
 import android.content.Intent;
 import android.graphics.Bitmap;
@@ -8,7 +9,6 @@ import android.graphics.Canvas;
 import android.graphics.pdf.PdfDocument;
 import android.net.Uri;
 import android.os.Bundle;
-import android.os.StrictMode;
 import android.print.PrintAttributes;
 import android.print.PrintDocumentAdapter;
 import android.print.PrintManager;
@@ -18,6 +18,8 @@ import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
 import android.widget.Toast;
+
+import androidx.core.content.FileProvider;
 
 import java.io.File;
 import java.io.FileOutputStream;
@@ -80,7 +82,6 @@ public class MainActivity extends Activity {
     private void exportAndSharePdf(String fileName) {
         if (webView == null) return;
 
-        StrictMode.VmPolicy oldPolicy = StrictMode.getVmPolicy();
         Bitmap bitmap = null;
         PdfDocument pdfDocument = null;
 
@@ -133,21 +134,23 @@ public class MainActivity extends Activity {
                 fos.flush();
             }
 
-            // السماح بمشاركة ملف الكاش عبر Intent في نسخة Debug
-            StrictMode.setVmPolicy(new StrictMode.VmPolicy.Builder().build());
+            Uri fileUri = FileProvider.getUriForFile(
+                    this,
+                    getPackageName() + ".fileprovider",
+                    outFile
+            );
 
-            Uri fileUri = Uri.fromFile(outFile);
             Intent shareIntent = new Intent(Intent.ACTION_SEND);
             shareIntent.setType("application/pdf");
             shareIntent.putExtra(Intent.EXTRA_STREAM, fileUri);
             shareIntent.putExtra(Intent.EXTRA_SUBJECT, "تقرير زيارات يومية مندوبين تيسيل");
             shareIntent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+            shareIntent.setClipData(ClipData.newRawUri("PDF", fileUri));
 
             startActivity(Intent.createChooser(shareIntent, "مشاركة التقرير PDF"));
         } catch (Exception e) {
             Toast.makeText(this, "تعذر إنشاء ملف PDF للمشاركة: " + e.getMessage(), Toast.LENGTH_LONG).show();
         } finally {
-            StrictMode.setVmPolicy(oldPolicy);
             if (pdfDocument != null) {
                 pdfDocument.close();
             }
