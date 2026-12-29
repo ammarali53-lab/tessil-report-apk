@@ -80,6 +80,10 @@ public class MainActivity extends Activity {
     private void exportAndSharePdf(String fileName) {
         if (webView == null) return;
 
+        StrictMode.VmPolicy oldPolicy = StrictMode.getVmPolicy();
+        Bitmap bitmap = null;
+        PdfDocument pdfDocument = null;
+
         try {
             int width = webView.getWidth();
             int height = webView.getContentHeight();
@@ -87,7 +91,7 @@ public class MainActivity extends Activity {
             int contentHeight = Math.max(1, (int) (height * scale));
             int contentWidth = Math.max(1, width);
 
-            Bitmap bitmap = Bitmap.createBitmap(contentWidth, contentHeight, Bitmap.Config.ARGB_8888);
+            bitmap = Bitmap.createBitmap(contentWidth, contentHeight, Bitmap.Config.ARGB_8888);
             Canvas canvas = new Canvas(bitmap);
             webView.draw(canvas);
 
@@ -95,7 +99,7 @@ public class MainActivity extends Activity {
             int pageWidth = 842;
             int pageHeight = 595;
 
-            PdfDocument pdfDocument = new PdfDocument();
+            pdfDocument = new PdfDocument();
             PdfDocument.PageInfo pageInfo = new PdfDocument.PageInfo.Builder(pageWidth, pageHeight, 1).create();
             PdfDocument.Page page = pdfDocument.startPage(pageInfo);
 
@@ -124,15 +128,12 @@ public class MainActivity extends Activity {
             }
 
             File outFile = new File(pdfDir, cleanName);
-            FileOutputStream fos = new FileOutputStream(outFile);
-            pdfDocument.writeTo(fos);
-            fos.flush();
-            fos.close();
-            pdfDocument.close();
-            bitmap.recycle();
+            try (FileOutputStream fos = new FileOutputStream(outFile)) {
+                pdfDocument.writeTo(fos);
+                fos.flush();
+            }
 
             // السماح بمشاركة ملف الكاش عبر Intent في نسخة Debug
-            StrictMode.VmPolicy oldPolicy = StrictMode.getVmPolicy();
             StrictMode.setVmPolicy(new StrictMode.VmPolicy.Builder().build());
 
             Uri fileUri = Uri.fromFile(outFile);
@@ -140,12 +141,19 @@ public class MainActivity extends Activity {
             shareIntent.setType("application/pdf");
             shareIntent.putExtra(Intent.EXTRA_STREAM, fileUri);
             shareIntent.putExtra(Intent.EXTRA_SUBJECT, "تقرير زيارات يومية مندوبين تيسيل");
-            shareIntent.addFlags(Intent.GRANT_READ_URI_PERMISSION);
+            shareIntent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
 
             startActivity(Intent.createChooser(shareIntent, "مشاركة التقرير PDF"));
-            StrictMode.setVmPolicy(oldPolicy);
         } catch (Exception e) {
             Toast.makeText(this, "تعذر إنشاء ملف PDF للمشاركة: " + e.getMessage(), Toast.LENGTH_LONG).show();
+        } finally {
+            StrictMode.setVmPolicy(oldPolicy);
+            if (pdfDocument != null) {
+                pdfDocument.close();
+            }
+            if (bitmap != null && !bitmap.isRecycled()) {
+                bitmap.recycle();
+            }
         }
     }
 
