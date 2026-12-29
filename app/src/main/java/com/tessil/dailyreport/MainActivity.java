@@ -27,6 +27,10 @@ public class MainActivity extends Activity {
         s.setDomStorageEnabled(true);
         s.setDatabaseEnabled(true);
         s.setAllowFileAccess(true);
+        s.setBuiltInZoomControls(true);
+        s.setDisplayZoomControls(false);
+        s.setUseWideViewPort(true);
+        s.setLoadWithOverviewMode(true);
         s.setMediaPlaybackRequiresUserGesture(false);
 
         webView.addJavascriptInterface(new WebAppInterface(), "AndroidBridge");
@@ -34,11 +38,25 @@ public class MainActivity extends Activity {
         webView.setWebViewClient(new WebViewClient() {
             @Override
             public boolean shouldOverrideUrlLoading(WebView view, String url) {
-                if ("print://report".equals(url)) {
+                if (url != null && url.startsWith("print://")) {
                     createWebPrintJob(view, "Tessil_Daily_Report");
                     return true;
                 }
                 return false;
+            }
+
+            @Override
+            public void onPageFinished(WebView view, String url) {
+                super.onPageFinished(view, url);
+                String bridgeHook =
+                        "javascript:(function(){" +
+                        "window.print = function(){" +
+                        "  if (window.AndroidBridge && window.AndroidBridge.printReport) {" +
+                        "    window.AndroidBridge.printReport();" +
+                        "  }" +
+                        "};" +
+                        "})()";
+                view.evaluateJavascript(bridgeHook, null);
             }
         });
 
@@ -47,7 +65,7 @@ public class MainActivity extends Activity {
 
     private void createWebPrintJob(WebView view, String jobName) {
         PrintManager printManager = (PrintManager) getSystemService(Context.PRINT_SERVICE);
-        if (printManager == null) return;
+        if (printManager == null || view == null) return;
 
         String safeName = (jobName == null || jobName.trim().isEmpty())
                 ? "Tessil_Daily_Report"
@@ -56,6 +74,8 @@ public class MainActivity extends Activity {
         PrintDocumentAdapter adapter = view.createPrintDocumentAdapter(safeName);
         PrintAttributes attrs = new PrintAttributes.Builder()
                 .setMediaSize(PrintAttributes.MediaSize.ISO_A4.asLandscape())
+                .setResolution(new PrintAttributes.Resolution("pdf", "pdf", 300, 300))
+                .setMinMargins(PrintAttributes.Margins.NO_MARGINS)
                 .build();
 
         printManager.print(safeName, adapter, attrs);
@@ -65,6 +85,16 @@ public class MainActivity extends Activity {
         @JavascriptInterface
         public void sharePdf(String fileName) {
             runOnUiThread(() -> createWebPrintJob(webView, fileName));
+        }
+
+        @JavascriptInterface
+        public void printReport() {
+            runOnUiThread(() -> createWebPrintJob(webView, "Tessil_Daily_Report"));
+        }
+
+        @JavascriptInterface
+        public void printPage() {
+            runOnUiThread(() -> createWebPrintJob(webView, "Tessil_Daily_Report"));
         }
     }
 
