@@ -3,7 +3,7 @@ name: Build Tessil APK
 on:
   workflow_dispatch:
   push:
-    branches: [ main ]
+    branches: [ "main" ]
 
 jobs:
   build:
@@ -16,12 +16,15 @@ jobs:
         uses: actions/setup-java@v4
         with:
           distribution: temurin
-          java-version: '17'
+          java-version: "17"
 
       - name: Setup Android SDK
         uses: android-actions/setup-android@v3
 
-      - name: Create Gradle wrapper & settings if missing
+      - name: Setup Gradle
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: Create settings.gradle if missing
         run: |
           if [ ! -f settings.gradle ]; then
             cat << 'EOF' > settings.gradle
@@ -43,6 +46,9 @@ jobs:
           include ':app'
           EOF
           fi
+
+      - name: Create root build.gradle if missing
+        run: |
           if [ ! -f build.gradle ]; then
             cat << 'EOF' > build.gradle
           plugins {
@@ -50,10 +56,16 @@ jobs:
           }
           EOF
           fi
-          gradle wrapper --gradle-version 8.4
+
+      - name: Ensure gradlew exists and is executable
+        run: |
+          if [ ! -f ./gradlew ]; then
+            gradle wrapper --gradle-version 8.4 --distribution-type bin
+          fi
+          chmod +x gradlew
 
       - name: Build Debug APK
-        run: ./gradlew assembleDebug
+        run: ./gradlew assembleDebug --stacktrace
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
