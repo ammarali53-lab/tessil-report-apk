@@ -89,14 +89,13 @@ public class MainActivity extends Activity {
             int width = webView.getWidth();
             int height = webView.getContentHeight();
             float scale = webView.getScale();
-            int contentHeight = Math.max(1, (int) (height * scale));
             int contentWidth = Math.max(1, width);
+            int contentHeight = Math.max(1, (int) (height * scale));
 
             bitmap = Bitmap.createBitmap(contentWidth, contentHeight, Bitmap.Config.ARGB_8888);
             Canvas canvas = new Canvas(bitmap);
             webView.draw(canvas);
 
-            // أبعاد A4 أفقي بالنقاط (842 x 595 pt)
             int pageWidth = 842;
             int pageHeight = 595;
 
@@ -104,10 +103,7 @@ public class MainActivity extends Activity {
             PdfDocument.PageInfo pageInfo = new PdfDocument.PageInfo.Builder(pageWidth, pageHeight, 1).create();
             PdfDocument.Page page = pdfDocument.startPage(pageInfo);
 
-            float scaleX = (float) pageWidth / contentWidth;
-            float scaleY = (float) pageHeight / contentHeight;
-            float fitScale = Math.min(scaleX, scaleY);
-
+            float fitScale = Math.min((float) pageWidth / contentWidth, (float) pageHeight / contentHeight);
             Canvas pdfCanvas = page.getCanvas();
             pdfCanvas.save();
             pdfCanvas.scale(fitScale, fitScale);
