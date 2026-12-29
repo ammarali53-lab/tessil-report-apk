@@ -1,0 +1,473 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>تقرير زيارات يومية مندوبين تيسيل</title>
+  <style>
+    :root {
+      --bg: #f4f6f9;
+      --card: #ffffff;
+      --primary: #0f4c81;
+      --primary-dark: #093256;
+      --border: #cbd5e1;
+      --text: #0f172a;
+      --muted: #475569;
+      --accent: #0d9488;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: Tahoma, Arial, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      padding: 12px;
+    }
+    .toolbar, .panel, .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 12px;
+      margin-bottom: 12px;
+    }
+    .toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .group { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+    h1 { margin: 0; font-size: 18px; color: var(--primary); }
+    button, input, select {
+      font-family: inherit;
+      font-size: 13px;
+      padding: 7px 10px;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+    }
+    button {
+      background: var(--primary);
+      color: #fff;
+      border: none;
+      cursor: pointer;
+    }
+    button.secondary { background: #334155; }
+    button.accent { background: var(--accent); }
+    button.danger { background: #b91c1c; }
+    .meta-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+      gap: 8px;
+    }
+    .meta-grid label { display: flex; flex-direction: column; font-size: 12px; color: var(--muted); gap: 4px; }
+    .table-wrap { overflow-x: auto; background: var(--card); border: 1px solid var(--border); border-radius: 8px; }
+    table { width: 100%; border-collapse: collapse; font-size: 12px; min-width: 1120px; }
+    th, td { border: 1px solid var(--border); padding: 5px; text-align: center; }
+    th { background: #e2e8f0; color: var(--text); font-weight: 700; }
+    td input { width: 100%; padding: 4px; font-size: 12px; border: 1px solid #e2e2e2; }
+    tfoot td { background: #f1f5f9; font-weight: 700; }
+    .sig-box { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; }
+    canvas#sigCanvas {
+      border: 1.5px dashed var(--primary);
+      border-radius: 6px;
+      background: #fff;
+      touch-action: none;
+    }
+    .panel { display: none; }
+    .panel.active { display: block; }
+    .status { font-size: 12px; color: var(--accent); font-weight: 700; }
+    @page { size: A4 landscape; margin: 5mm; }
+    @media print {
+      body { background: #fff; padding: 0; }
+      .toolbar, .panel, .no-print { display: none !important; }
+      .card, .table-wrap { border: none; box-shadow: none; padding: 0; margin: 0 0 6px 0; }
+      table { font-size: 10px; min-width: 0; width: 100%; }
+      th, td { padding: 3px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="toolbar">
+    <div class="group">
+      <h1>تقرير زيارات يومية مندوبين تيسيل</h1>
+      <span class="status" id="statusText">جاهز</span>
+    </div>
+    <div class="group">
+      <button type="button" id="prevDayBtn" class="secondary">اليوم السابق</button>
+      <input type="date" id="reportDate" />
+      <button type="button" id="nextDayBtn" class="secondary">اليوم التالي</button>
+      <button type="button" id="saveBtn" class="accent">حفظ التقرير</button>
+      <button type="button" id="printBtn">طباعة A4</button>
+      <button type="button" id="toggleMasterBtn" class="secondary">المناطق والأطباء</button>
+      <button type="button" id="exportJsonBtn" class="secondary">تصدير JSON</button>
+      <button type="button" id="importJsonBtn" class="secondary">استيراد JSON</button>
+      <input type="file" id="importFileInput" accept="application/json" style="display:none" />
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="meta-grid">
+      <label>اسم المندوب
+        <input type="text" id="repName" placeholder="أدخل اسم المندوب" />
+      </label>
+      <label>المنطقة
+        <select id="areaSelect"></select>
+      </label>
+      <label>المشرف / الفرع
+        <input type="text" id="supervisorName" placeholder="الفرع أو المشرف" />
+      </label>
+      <label>ملاحظات عامة
+        <input type="text" id="generalNotes" placeholder="ملاحظات اليوم" />
+      </label>
+    </div>
+  </div>
+
+  <div class="panel" id="masterPanel">
+    <div class="group" style="margin-bottom:8px;">
+      <input type="text" id="mArea" placeholder="المنطقة" />
+      <input type="text" id="mDoctor" placeholder="اسم الطبيب" />
+      <input type="text" id="mSpecialty" placeholder="التخصص" />
+      <input type="text" id="mPh1" placeholder="صيدلية 1 (ph1)" />
+      <input type="text" id="mPh2" placeholder="صيدلية 2 (ph2)" />
+      <input type="text" id="mPh3" placeholder="صيدلية 3 (ph3)" />
+      <button type="button" id="addMasterBtn" class="accent">إضافة للقائمة</button>
+      <button type="button" id="autoFillBtn">تعبئة الجدول من المنطقة</button>
+    </div>
+    <div id="masterListPreview" style="font-size:12px;color:var(--muted);"></div>
+  </div>
+
+  <div class="table-wrap">
+    <table id="reportTable">
+      <thead>
+        <tr>
+          <th>#</th>
+          <th>الطبيب</th>
+          <th>التخصص</th>
+          <th>صيدلية 1</th>
+          <th>صيدلية 2</th>
+          <th>صيدلية 3</th>
+          <th>نوع الزيارة</th>
+          <th>العينات</th>
+          <th>طلبات</th>
+          <th>قيمة الطلبات</th>
+          <th>تحصيل</th>
+          <th>التقييم</th>
+          <th>ملاحظات</th>
+        </tr>
+      </thead>
+      <tbody id="reportBody"></tbody>
+      <tfoot>
+        <tr>
+          <td colspan="7">الإجمالي</td>
+          <td id="sumSamples">0</td>
+          <td id="sumOrders">0</td>
+          <td id="sumOrderValue">0</td>
+          <td id="sumCollection">0</td>
+          <td colspan="2"><button type="button" id="addRowBtn" class="no-print">+ إضافة صف</button></td>
+        </tr>
+      </tfoot>
+    </table>
+  </div>
+
+  <div class="card" style="margin-top:12px;">
+    <div class="sig-box">
+      <div>
+        <div style="font-size:12px;color:var(--muted);margin-bottom:4px;">توقيع المندوب / المشرف</div>
+        <canvas id="sigCanvas" width="320" height="120"></canvas>
+      </div>
+      <div class="group no-print">
+        <button type="button" id="clearSigBtn" class="danger">مسح التوقيع</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const DB_NAME = 'TessilReportsDB';
+    const STORE_REPORTS = 'reports';
+    const STORE_MASTER = 'master_areas';
+    const ROW_COUNT = 12;
+
+    const reportDateEl = document.getElementById('reportDate');
+    const reportBody = document.getElementById('reportBody');
+    const areaSelect = document.getElementById('areaSelect');
+    const statusText = document.getElementById('statusText');
+    const sigCanvas = document.getElementById('sigCanvas');
+    const sigCtx = sigCanvas.getContext('2d');
+
+    let db = null;
+    let masterAreas = [];
+    let drawing = false;
+
+    function todayISO() {
+      return new Date().toISOString().slice(0, 10);
+    }
+
+    function setStatus(msg) {
+      statusText.textContent = msg;
+    }
+
+    function openDB() {
+      return new Promise((resolve) => {
+        if (!('indexedDB' in window)) return resolve(null);
+        const req = indexedDB.open(DB_NAME, 1);
+        req.onupgradeneeded = (e) => {
+          const d = e.target.result;
+          if (!d.objectStoreNames.contains(STORE_REPORTS)) d.createObjectStore(STORE_REPORTS, { keyPath: 'date' });
+          if (!d.objectStoreNames.contains(STORE_MASTER)) d.createObjectStore(STORE_MASTER, { keyPath: 'id', autoIncrement: true });
+        };
+        req.onsuccess = () => resolve(req.result);
+        req.onerror = () => resolve(null);
+      });
+    }
+
+    function createRow(data = {}, index = 0) {
+      const tr = document.createElement('tr');
+      const cols = [
+        data.doctor || '',
+        data.specialty || '',
+        data.ph1 || '',
+        data.ph2 || '',
+        data.ph3 || '',
+        data.visitType || 'حضورية',
+        data.samples || '',
+        data.orders || '',
+        data.orderValue || '',
+        data.collection || '',
+        data.rating || '',
+        data.notes || ''
+      ];
+      tr.innerHTML = `<td>${index + 1}</td>` + cols.map((val, i) => {
+        const isNum = [6, 7, 8, 9].includes(i);
+        return `<td><input type="${isNum ? 'number' : 'text'}" step="any" value="${String(val).replace(/"/g, '&quot;')}" /></td>`;
+      }).join('');
+      tr.querySelectorAll('input').forEach((inp) => inp.addEventListener('input', recalcTotals));
+      return tr;
+    }
+
+    function buildEmptyRows(count = ROW_COUNT) {
+      reportBody.innerHTML = '';
+      for (let i = 0; i < count; i++) reportBody.appendChild(createRow({}, i));
+      recalcTotals();
+    }
+
+    function recalcTotals() {
+      let samples = 0, orders = 0, orderValue = 0, collection = 0;
+      [...reportBody.querySelectorAll('tr')].forEach((tr, idx) => {
+        tr.cells[0].textContent = idx + 1;
+        const inputs = tr.querySelectorAll('input');
+        samples += Number(inputs[6]?.value || 0);
+        orders += Number(inputs[7]?.value || 0);
+        orderValue += Number(inputs[8]?.value || 0);
+        collection += Number(inputs[9]?.value || 0);
+      });
+      document.getElementById('sumSamples').textContent = samples;
+      document.getElementById('sumOrders').textContent = orders;
+      document.getElementById('sumOrderValue').textContent = orderValue.toFixed(2);
+      document.getElementById('sumCollection').textContent = collection.toFixed(2);
+    }
+
+    function collectReport() {
+      const rows = [...reportBody.querySelectorAll('tr')].map((tr) => {
+        const i = tr.querySelectorAll('input');
+        return {
+          doctor: i[0].value.trim(),
+          specialty: i[1].value.trim(),
+          ph1: i[2].value.trim(),
+          ph2: i[3].value.trim(),
+          ph3: i[4].value.trim(),
+          visitType: i[5].value.trim(),
+          samples: i[6].value,
+          orders: i[7].value,
+          orderValue: i[8].value,
+          collection: i[9].value,
+          rating: i[10].value.trim(),
+          notes: i[11].value.trim()
+        };
+      });
+      return {
+        date: reportDateEl.value,
+        repName: document.getElementById('repName').value.trim(),
+        area: areaSelect.value,
+        supervisorName: document.getElementById('supervisorName').value.trim(),
+        generalNotes: document.getElementById('generalNotes').value.trim(),
+        signature: sigCanvas.toDataURL(),
+        rows
+      };
+    }
+
+    function applyReport(rec) {
+      document.getElementById('repName').value = rec?.repName || '';
+      document.getElementById('supervisorName').value = rec?.supervisorName || '';
+      document.getElementById('generalNotes').value = rec?.generalNotes || '';
+      if (rec?.area) {
+        ensureAreaOption(rec.area);
+        areaSelect.value = rec.area;
+      }
+      sigCtx.clearRect(0, 0, sigCanvas.width, sigCanvas.height);
+      if (rec?.signature) {
+        const img = new Image();
+        img.onload = () => sigCtx.drawImage(img, 0, 0);
+        img.src = rec.signature;
+      }
+      const rows = rec?.rows?.length ? rec.rows : [];
+      reportBody.innerHTML = '';
+      const total = Math.max(ROW_COUNT, rows.length);
+      for (let i = 0; i < total; i++) reportBody.appendChild(createRow(rows[i] || {}, i));
+      recalcTotals();
+    }
+
+    function ensureAreaOption(area) {
+      if (!area) return;
+      if (![...areaSelect.options].some((o) => o.value === area)) {
+        const opt = document.createElement('option');
+        opt.value = area;
+        opt.textContent = area;
+        areaSelect.appendChild(opt);
+      }
+    }
+
+    async function saveReport() {
+      const payload = collectReport();
+      localStorage.setItem('tessil_report_' + payload.date, JSON.stringify(payload));
+      if (db) {
+        const tx = db.transaction(STORE_REPORTS, 'readwrite');
+        tx.objectStore(STORE_REPORTS).put(payload);
+      }
+      setStatus('تم الحفظ ' + payload.date);
+    }
+
+    async function loadReport(dateStr) {
+      let rec = null;
+      if (db) {
+        rec = await new Promise((res) => {
+          const tx = db.transaction(STORE_REPORTS, 'readonly');
+          const r = tx.objectStore(STORE_REPORTS).get(dateStr);
+          r.onsuccess = () => res(r.result || null);
+          r.onerror = () => res(null);
+        });
+      }
+      if (!rec) {
+        const raw = localStorage.getItem('tessil_report_' + dateStr);
+        if (raw) rec = JSON.parse(raw);
+      }
+      applyReport(rec);
+      setStatus(rec ? 'محفوظ: ' + dateStr : 'تقرير جديد: ' + dateStr);
+    }
+
+    async function loadMaster() {
+      const raw = localStorage.getItem('tessil_master_areas');
+      masterAreas = raw ? JSON.parse(raw) : [];
+      if (db) {
+        const list = await new Promise((res) => {
+          const tx = db.transaction(STORE_MASTER, 'readonly');
+          const r = tx.objectStore(STORE_MASTER).getAll();
+          r.onsuccess = () => res(r.result || []);
+          r.onerror = () => res(masterAreas);
+        });
+        if (list.length) masterAreas = list;
+      }
+      renderMaster();
+    }
+
+    function renderMaster() {
+      const current = areaSelect.value;
+      areaSelect.innerHTML = '<option value="">اختر المنطقة</option>';
+      const areas = [...new Set(masterAreas.map((m) => m.area).filter(Boolean))];
+      areas.forEach((a) => ensureAreaOption(a));
+      if (current) areaSelect.value = current;
+      document.getElementById('masterListPreview').textContent =
+        masterAreas.length ? masterAreas.map((m) => `${m.area} - ${m.doctor} (${m.ph1 || ''})`).join(' | ') : 'لا توجد سجلات بعد.';
+    }
+
+    function getPos(e) {
+      const rect = sigCanvas.getBoundingClientRect();
+      const src = e.touches ? e.touches[0] : e;
+      return { x: src.clientX - rect.left, y: src.clientY - rect.top };
+    }
+    sigCanvas.addEventListener('pointerdown', (e) => { drawing = true; const p = getPos(e); sigCtx.beginPath(); sigCtx.moveTo(p.x, p.y); });
+    sigCanvas.addEventListener('pointermove', (e) => { if (!drawing) return; const p = getPos(e); sigCtx.lineWidth = 2; sigCtx.lineCap = 'round'; sigCtx.lineTo(p.x, p.y); sigCtx.stroke(); });
+    window.addEventListener('pointerup', () => { drawing = false; });
+
+    document.getElementById('clearSigBtn').onclick = () => sigCtx.clearRect(0, 0, sigCanvas.width, sigCanvas.height);
+    document.getElementById('addRowBtn').onclick = () => { reportBody.appendChild(createRow({}, reportBody.rows.length)); recalcTotals(); };
+    document.getElementById('saveBtn').onclick = saveReport;
+    document.getElementById('printBtn').onclick = () => {
+      if (window.location.protocol === 'file:' && typeof AndroidPrint !== 'undefined') {
+        window.location.href = 'print://report';
+      } else {
+        window.print();
+      }
+    };
+    document.getElementById('toggleMasterBtn').onclick = () => document.getElementById('masterPanel').classList.toggle('active');
+    document.getElementById('addMasterBtn').onclick = () => {
+      const item = {
+        area: document.getElementById('mArea').value.trim(),
+        doctor: document.getElementById('mDoctor').value.trim(),
+        specialty: document.getElementById('mSpecialty').value.trim(),
+        ph1: document.getElementById('mPh1').value.trim(),
+        ph2: document.getElementById('mPh2').value.trim(),
+        ph3: document.getElementById('mPh3').value.trim()
+      };
+      if (!item.area || !item.doctor) return;
+      masterAreas.push(item);
+      localStorage.setItem('tessil_master_areas', JSON.stringify(masterAreas));
+      if (db) {
+        const tx = db.transaction(STORE_MASTER, 'readwrite');
+        tx.objectStore(STORE_MASTER).add(item);
+      }
+      renderMaster();
+    };
+    document.getElementById('autoFillBtn').onclick = () => {
+      const selected = areaSelect.value;
+      const matches = masterAreas.filter((m) => !selected || m.area === selected);
+      if (!matches.length) return;
+      reportBody.innerHTML = '';
+      matches.forEach((m, i) => reportBody.appendChild(createRow(m, i)));
+      recalcTotals();
+    };
+    document.getElementById('prevDayBtn').onclick = () => shiftDate(-1);
+    document.getElementById('nextDayBtn').onclick = () => shiftDate(1);
+    function shiftDate(delta) {
+      const d = new Date(reportDateEl.value || todayISO());
+      d.setDate(d.getDate() + delta);
+      reportDateEl.value = d.toISOString().slice(0, 10);
+      loadReport(reportDateEl.value);
+    }
+    reportDateEl.addEventListener('change', () => loadReport(reportDateEl.value));
+
+    document.getElementById('exportJsonBtn').onclick = () => {
+      const dump = { report: collectReport(), masterAreas };
+      const blob = new Blob([JSON.stringify(dump, null, 2)], { type: 'application/json' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = `tessil-report-${reportDateEl.value}.json`;
+      a.click();
+    };
+    document.getElementById('importJsonBtn').onclick = () => document.getElementById('importFileInput').click();
+    document.getElementById('importFileInput').addEventListener('change', async (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+      const parsed = JSON.parse(await file.text());
+      if (Array.isArray(parsed.masterAreas)) {
+        masterAreas = parsed.masterAreas;
+        localStorage.setItem('tessil_master_areas', JSON.stringify(masterAreas));
+        renderMaster();
+      }
+      if (parsed.report) {
+        reportDateEl.value = parsed.report.date || todayISO();
+        applyReport(parsed.report);
+        await saveReport();
+      }
+    });
+
+    (async function init() {
+      reportDateEl.value = todayISO();
+      buildEmptyRows();
+      db = await openDB();
+      await loadMaster();
+      await loadReport(reportDateEl.value);
+    })();
+  </script>
+</body>
+</html>
