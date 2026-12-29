@@ -322,6 +322,7 @@
       <button type="button" id="saveBtn" class="px-3 py-1.5 rounded-lg bg-[#0ea5a4] hover:bg-[#0f766e] text-white text-xs font-bold">💾 حفظ</button>
       <button type="button" id="historyBtn" class="px-3 py-1.5 rounded-lg bg-white/20 hover:bg-white/30 text-xs font-bold">📂 السجل</button>
       <button type="button" id="printBtn" class="px-3 py-1.5 rounded-lg bg-amber-400 hover:bg-amber-500 text-slate-900 text-xs font-extrabold">🖨️ طباعة / PDF</button>
+      <button type="button" id="sharePdfBtn" class="px-3 py-1.5 rounded-lg bg-sky-500 hover:bg-sky-600 text-white text-xs font-extrabold">📤 مشاركة PDF</button>
       <button type="button" id="exportBtn" class="px-3 py-1.5 rounded-lg bg-white/20 hover:bg-white/30 text-xs font-bold">⬇️ نسخ احتياطي</button>
       <label class="px-3 py-1.5 rounded-lg bg-white/20 hover:bg-white/30 text-xs font-bold cursor-pointer">
         ⬆️ استعادة
@@ -484,7 +485,7 @@
                 </div>
                 <div class="flex items-center gap-1.5 shrink-0">
                   <button type="button" id="renameAreaBtn" class="px-2.5 py-1 rounded-md bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-bold whitespace-nowrap">💾 حفظ الاسم</button>
-                  <button type="button" id="deleteAreaBtn" class="px-2 py-1 rounded-md bg-red-600 hover:bg-red-700 text-white text-[11px] font-bold whitespace-nowrap">🗑️ حذف</button>
+                  <button type="button" id="deleteAreaBtn" class="px-2.5 py-1 rounded-md bg-red-600 hover:bg-red-700 text-white text-[11px] font-bold whitespace-nowrap">🗑️ حذف</button>
                 </div>
               </div>
 
@@ -1341,7 +1342,20 @@
     document.getElementById('saveBtn').addEventListener('click', () => saveCurrentReport(true));
     document.getElementById('printBtn').addEventListener('click', async () => {
       await saveCurrentReport(false);
-      window.print();
+      if (window.AndroidBridge && window.AndroidBridge.printReport) {
+        window.AndroidBridge.printReport();
+      } else {
+        window.print();
+      }
+    });
+    document.getElementById('sharePdfBtn').addEventListener('click', async () => {
+      await saveCurrentReport(false);
+      const fileName = `Tessil_Report_${reportDateEl.value || todayISO()}.pdf`;
+      if (window.AndroidBridge && window.AndroidBridge.sharePdf) {
+        window.AndroidBridge.sharePdf(fileName);
+      } else {
+        window.print();
+      }
     });
 
     // نافذة السجل
