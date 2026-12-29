@@ -2,472 +2,1653 @@
 <html lang="ar" dir="rtl">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>تقرير زيارات يومية مندوبين تيسيل</title>
+  <!-- Tailwind CSS للتصميم المتجاوب -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- خط Cairo العربي الأنيق -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@500;600;700;800&display=swap" rel="stylesheet" />
   <style>
     :root {
-      --bg: #f4f6f9;
-      --card: #ffffff;
       --primary: #0f4c81;
-      --primary-dark: #093256;
-      --border: #cbd5e1;
-      --text: #0f172a;
-      --muted: #475569;
-      --accent: #0d9488;
+      --primary-dark: #093255;
+      --accent: #0ea5a4;
+      --danger: #dc2626;
+      --bg: #eef2f6;
+      --border-dark: #1e293b;
+      --font: 'Cairo', 'Segoe UI', Tahoma, Arial, sans-serif;
     }
-    * { box-sizing: border-box; }
+
+    * {
+      box-sizing: border-box;
+      font-family: var(--font);
+      -webkit-tap-highlight-color: transparent;
+    }
+
     body {
-      margin: 0;
-      font-family: Tahoma, Arial, sans-serif;
       background: var(--bg);
-      color: var(--text);
-      padding: 12px;
+      color: #0f172a;
+      margin: 0;
+      padding: 10px;
+      line-height: 1.3;
     }
-    .toolbar, .panel, .card {
-      background: var(--card);
-      border: 1px solid var(--border);
-      border-radius: 8px;
-      padding: 12px;
-      margin-bottom: 12px;
+
+    /* الجدول الرئيسي - 13 عموداً بنسب مئوية مضبوطة تساوي 100% بالضبط */
+    table.report-table {
+      width: 100%;
+      border-collapse: collapse;
+      table-layout: fixed;
     }
-    .toolbar {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 8px;
-      align-items: center;
-      justify-content: space-between;
+
+    table.report-table th,
+    table.report-table td {
+      border: 1px solid var(--border-dark);
+      padding: 3px 2px;
+      text-align: center;
+      vertical-align: middle;
+      word-wrap: break-word;
+      overflow-wrap: break-word;
     }
-    .group { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
-    h1 { margin: 0; font-size: 18px; color: var(--primary); }
-    button, input, select {
-      font-family: inherit;
-      font-size: 13px;
-      padding: 7px 10px;
-      border-radius: 6px;
-      border: 1px solid var(--border);
+
+    table.report-table thead th {
+      background: #e0f2fe;
+      color: var(--primary-dark);
+      font-size: 11px;
+      font-weight: 800;
+      line-height: 1.25;
+      padding: 6px 2px;
     }
-    button {
-      background: var(--primary);
-      color: #fff;
+
+    table.report-table thead th.ph-alt {
+      background: #bae6fd;
+    }
+
+    table.report-table td input,
+    table.report-table td select {
+      width: 100%;
       border: none;
-      cursor: pointer;
+      background: transparent;
+      text-align: center;
+      font-size: 11.5px;
+      font-weight: 600;
+      color: #000;
+      padding: 3px 2px;
+      outline: none;
     }
-    button.secondary { background: #334155; }
-    button.accent { background: var(--accent); }
-    button.danger { background: #b91c1c; }
-    .meta-grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
-      gap: 8px;
+
+    table.report-table td input[type="number"] {
+      font-weight: 800;
+      color: var(--primary-dark);
     }
-    .meta-grid label { display: flex; flex-direction: column; font-size: 12px; color: var(--muted); gap: 4px; }
-    .table-wrap { overflow-x: auto; background: var(--card); border: 1px solid var(--border); border-radius: 8px; }
-    table { width: 100%; border-collapse: collapse; font-size: 12px; min-width: 1120px; }
-    th, td { border: 1px solid var(--border); padding: 5px; text-align: center; }
-    th { background: #e2e8f0; color: var(--text); font-weight: 700; }
-    td input { width: 100%; padding: 4px; font-size: 12px; border: 1px solid #e2e2e2; }
-    tfoot td { background: #f1f5f9; font-weight: 700; }
-    .sig-box { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; }
-    canvas#sigCanvas {
-      border: 1.5px dashed var(--primary);
+
+    table.report-table td input:focus,
+    table.report-table td select:focus {
+      background: #fef9c3;
+      border-radius: 3px;
+    }
+
+    /* نسب عرض الأعمدة الـ 13 (المجموع = 100%) */
+    col.c-num     { width: 3%; }
+    col.c-doc     { width: 12%; }
+    col.c-addr    { width: 10%; }
+    col.c-time    { width: 5.5%; }
+    col.c-purpose { width: 8%; }
+    col.c-sample  { width: 5.5%; }
+    col.c-ph1     { width: 9%; }
+    col.c-qty1    { width: 4.5%; }
+    col.c-ph2     { width: 9%; }
+    col.c-qty2    { width: 4.5%; }
+    col.c-ph3     { width: 9%; }
+    col.c-qty3    { width: 4.5%; }
+    col.c-notes   { width: 15.5%; }
+
+    tr.totals-row td {
+      background: #e2e8f0;
+      font-weight: 800;
+      font-size: 11px;
+      color: var(--primary-dark);
+      padding: 6px 2px;
+      border-top: 2px solid var(--border-dark);
+    }
+
+    tr.totals-row td.grand-total {
+      background: var(--primary);
+      color: #ffffff;
+    }
+
+    /* لوحة التوقيع الإلكتروني */
+    .sig-pad-wrap {
+      border: 1px dashed #64748b;
       border-radius: 6px;
-      background: #fff;
+      height: 62px;
+      position: relative;
+      background: #f8fafc;
+      overflow: hidden;
       touch-action: none;
     }
-    .panel { display: none; }
-    .panel.active { display: block; }
-    .status { font-size: 12px; color: var(--accent); font-weight: 700; }
-    @page { size: A4 landscape; margin: 5mm; }
+
+    #sigCanvas {
+      width: 100%;
+      height: 100%;
+      display: block;
+      touch-action: none;
+      cursor: crosshair;
+    }
+
+    /* النوافذ المنبثقة */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.55);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 1000;
+      padding: 12px;
+    }
+
+    .modal-backdrop.open {
+      display: flex;
+    }
+
+    /* =====================================================
+       إعدادات الطباعة الصارمة لصفحة A4 أفقية واحدة فقط (1/1)
+       ===================================================== */
+    @page {
+      size: A4 landscape;
+      margin: 5mm;
+    }
+
     @media print {
-      body { background: #fff; padding: 0; }
-      .toolbar, .panel, .no-print { display: none !important; }
-      .card, .table-wrap { border: none; box-shadow: none; padding: 0; margin: 0 0 6px 0; }
-      table { font-size: 10px; min-width: 0; width: 100%; }
-      th, td { padding: 3px; }
+      html, body {
+        width: 287mm !important;
+        max-height: 198mm !important;
+        margin: 0 !important;
+        padding: 0 !important;
+        background: #ffffff !important;
+        overflow: hidden !important;
+        -webkit-print-color-adjust: exact !important;
+        print-color-adjust: exact !important;
+      }
+
+      .no-print,
+      .toolbar,
+      .hint-bar,
+      .modal-backdrop,
+      .toast,
+      .del-row-btn,
+      .sig-clear-btn,
+      .sig-placeholder {
+        display: none !important;
+      }
+
+      .report-scroll-wrapper {
+        overflow: visible !important;
+        box-shadow: none !important;
+        border: none !important;
+        border-radius: 0 !important;
+        max-width: none !important;
+        margin: 0 !important;
+      }
+
+      .report-page {
+        min-width: 0 !important;
+        width: 100% !important;
+        max-width: 287mm !important;
+        padding: 0 !important;
+        margin: 0 !important;
+        page-break-before: avoid !important;
+        page-break-after: avoid !important;
+        page-break-inside: avoid !important;
+      }
+
+      .report-header {
+        padding-bottom: 4px !important;
+        margin-bottom: 5px !important;
+      }
+
+      .report-header h1 { font-size: 16px !important; }
+      .report-header p { font-size: 10px !important; }
+      .badge-box { font-size: 10px !important; padding: 2px 8px !important; }
+
+      .meta-row {
+        margin-bottom: 5px !important;
+        gap: 12px !important;
+      }
+
+      .meta-row label,
+      .meta-row input {
+        font-size: 11px !important;
+        padding: 1px 4px !important;
+        background: transparent !important;
+      }
+
+      table.report-table {
+        width: 100% !important;
+        table-layout: fixed !important;
+        margin-bottom: 5px !important;
+      }
+
+      table.report-table thead th {
+        font-size: 8.5px !important;
+        padding: 3px 1px !important;
+        line-height: 1.15 !important;
+      }
+
+      table.report-table tbody tr {
+        height: 22px !important;
+      }
+
+      table.report-table td {
+        padding: 1.5px 1px !important;
+      }
+
+      table.report-table td input,
+      table.report-table td select {
+        font-size: 9px !important;
+        padding: 1px !important;
+        line-height: 1.15 !important;
+        background: transparent !important;
+      }
+
+      table.report-table td select {
+        -webkit-appearance: none !important;
+        appearance: none !important;
+      }
+
+      tr.totals-row td {
+        font-size: 9px !important;
+        padding: 3px 2px !important;
+        height: auto !important;
+      }
+
+      .report-footer {
+        margin-top: 4px !important;
+        gap: 10px !important;
+      }
+
+      .footer-box {
+        padding: 4px 7px !important;
+      }
+
+      .footer-box-title {
+        font-size: 10px !important;
+      }
+
+      .supervisor-notes {
+        min-height: 44px !important;
+        height: 44px !important;
+        font-size: 10px !important;
+        border: none !important;
+        background: transparent !important;
+        padding: 2px 0 !important;
+      }
+
+      .sig-pad-wrap {
+        height: 48px !important;
+        border: 1px solid #94a3b8 !important;
+        background: #fff !important;
+      }
     }
   </style>
 </head>
 <body>
-  <div class="toolbar">
-    <div class="group">
-      <h1>تقرير زيارات يومية مندوبين تيسيل</h1>
-      <span class="status" id="statusText">جاهز</span>
-    </div>
-    <div class="group">
-      <button type="button" id="prevDayBtn" class="secondary">اليوم السابق</button>
-      <input type="date" id="reportDate" />
-      <button type="button" id="nextDayBtn" class="secondary">اليوم التالي</button>
-      <button type="button" id="saveBtn" class="accent">حفظ التقرير</button>
-      <button type="button" id="printBtn">طباعة A4</button>
-      <button type="button" id="toggleMasterBtn" class="secondary">المناطق والأطباء</button>
-      <button type="button" id="exportJsonBtn" class="secondary">تصدير JSON</button>
-      <button type="button" id="importJsonBtn" class="secondary">استيراد JSON</button>
-      <input type="file" id="importFileInput" accept="application/json" style="display:none" />
-    </div>
-  </div>
 
-  <div class="card">
-    <div class="meta-grid">
-      <label>اسم المندوب
-        <input type="text" id="repName" placeholder="أدخل اسم المندوب" />
-      </label>
-      <label>المنطقة
-        <select id="areaSelect"></select>
-      </label>
-      <label>المشرف / الفرع
-        <input type="text" id="supervisorName" placeholder="الفرع أو المشرف" />
-      </label>
-      <label>ملاحظات عامة
-        <input type="text" id="generalNotes" placeholder="ملاحظات اليوم" />
-      </label>
-    </div>
-  </div>
-
-  <div class="panel" id="masterPanel">
-    <div class="group" style="margin-bottom:8px;">
-      <input type="text" id="mArea" placeholder="المنطقة" />
-      <input type="text" id="mDoctor" placeholder="اسم الطبيب" />
-      <input type="text" id="mSpecialty" placeholder="التخصص" />
-      <input type="text" id="mPh1" placeholder="صيدلية 1 (ph1)" />
-      <input type="text" id="mPh2" placeholder="صيدلية 2 (ph2)" />
-      <input type="text" id="mPh3" placeholder="صيدلية 3 (ph3)" />
-      <button type="button" id="addMasterBtn" class="accent">إضافة للقائمة</button>
-      <button type="button" id="autoFillBtn">تعبئة الجدول من المنطقة</button>
-    </div>
-    <div id="masterListPreview" style="font-size:12px;color:var(--muted);"></div>
-  </div>
-
-  <div class="table-wrap">
-    <table id="reportTable">
-      <thead>
-        <tr>
-          <th>#</th>
-          <th>الطبيب</th>
-          <th>التخصص</th>
-          <th>صيدلية 1</th>
-          <th>صيدلية 2</th>
-          <th>صيدلية 3</th>
-          <th>نوع الزيارة</th>
-          <th>العينات</th>
-          <th>طلبات</th>
-          <th>قيمة الطلبات</th>
-          <th>تحصيل</th>
-          <th>التقييم</th>
-          <th>ملاحظات</th>
-        </tr>
-      </thead>
-      <tbody id="reportBody"></tbody>
-      <tfoot>
-        <tr>
-          <td colspan="7">الإجمالي</td>
-          <td id="sumSamples">0</td>
-          <td id="sumOrders">0</td>
-          <td id="sumOrderValue">0</td>
-          <td id="sumCollection">0</td>
-          <td colspan="2"><button type="button" id="addRowBtn" class="no-print">+ إضافة صف</button></td>
-        </tr>
-      </tfoot>
-    </table>
-  </div>
-
-  <div class="card" style="margin-top:12px;">
-    <div class="sig-box">
+  <!-- شريط الأدوات العلوي (يختفي عند الطباعة) -->
+  <header class="toolbar no-print max-w-[1400px] mx-auto mb-3 rounded-xl bg-gradient-to-l from-[#0f4c81] to-[#155e95] text-white p-3 shadow-md flex flex-wrap items-center justify-between gap-2">
+    <div class="flex items-center gap-2.5">
+      <div class="w-9 h-9 rounded-lg bg-white/20 flex items-center justify-center font-extrabold text-lg">ت</div>
       <div>
-        <div style="font-size:12px;color:var(--muted);margin-bottom:4px;">توقيع المندوب / المشرف</div>
-        <canvas id="sigCanvas" width="320" height="120"></canvas>
+        <div class="font-extrabold text-sm leading-tight">تقرير زيارات يومية مندوبين تيسيل</div>
+        <div class="text-[11px] opacity-90 flex items-center gap-2 mt-0.5">
+          <span>Daily Report</span>
+          <span class="bg-white/20 px-2 py-0.5 rounded-full text-[10px] font-bold" id="dbBadge">IndexedDB</span>
+          <span class="bg-emerald-500/30 border border-emerald-300/50 px-2 py-0.5 rounded-full text-[10px] font-bold" id="saveStatus">جاهز</span>
+        </div>
       </div>
-      <div class="group no-print">
-        <button type="button" id="clearSigBtn" class="danger">مسح التوقيع</button>
+    </div>
+
+    <div class="flex flex-wrap items-center gap-1.5">
+      <div class="flex items-center gap-1 bg-white/15 p-1 rounded-lg">
+        <button type="button" id="prevDayBtn" title="اليوم السابق" class="px-2.5 py-1 rounded-md hover:bg-white/20 font-bold text-xs">◀ السابق</button>
+        <input type="date" id="reportDate" aria-label="تاريخ التقرير" class="px-2 py-1 rounded-md text-[#093255] font-bold text-xs bg-white border-0 outline-none" />
+        <button type="button" id="nextDayBtn" title="اليوم التالي" class="px-2.5 py-1 rounded-md hover:bg-white/20 font-bold text-xs">التالي ▶</button>
+      </div>
+      <button type="button" id="todayBtn" class="px-3 py-1.5 rounded-lg bg-white/20 hover:bg-white/30 text-xs font-bold">اليوم</button>
+      <button type="button" id="areasBtn" class="px-3 py-1.5 rounded-lg bg-indigo-500 hover:bg-indigo-600 text-white text-xs font-bold shadow-sm">⚙️ إدارة المناطق والبيانات</button>
+      <button type="button" id="addRowBtn" class="px-3 py-1.5 rounded-lg bg-white text-[#093255] hover:bg-slate-100 text-xs font-bold">➕ إضافة صف</button>
+      <button type="button" id="saveBtn" class="px-3 py-1.5 rounded-lg bg-[#0ea5a4] hover:bg-[#0f766e] text-white text-xs font-bold">💾 حفظ</button>
+      <button type="button" id="historyBtn" class="px-3 py-1.5 rounded-lg bg-white/20 hover:bg-white/30 text-xs font-bold">📂 السجل</button>
+      <button type="button" id="printBtn" class="px-3 py-1.5 rounded-lg bg-amber-400 hover:bg-amber-500 text-slate-900 text-xs font-extrabold">🖨️ طباعة / PDF</button>
+      <button type="button" id="exportBtn" class="px-3 py-1.5 rounded-lg bg-white/20 hover:bg-white/30 text-xs font-bold">⬇️ نسخ احتياطي</button>
+      <label class="px-3 py-1.5 rounded-lg bg-white/20 hover:bg-white/30 text-xs font-bold cursor-pointer">
+        ⬆️ استعادة
+        <input type="file" id="importInput" accept=".json,application/json" class="hidden" />
+      </label>
+    </div>
+  </header>
+
+  <!-- حاوية التقرير القابلة للتمرير أفقياً على الهواتف الصغيرة -->
+  <main class="report-scroll-wrapper max-w-[1400px] mx-auto overflow-x-auto bg-white rounded-xl shadow border border-slate-300">
+    <div class="report-page p-4 min-w-[1080px] w-full bg-white" id="reportPage">
+
+      <!-- ترويسة التقرير -->
+      <div class="report-header flex justify-between items-end border-b-2 border-[#0f4c81] pb-2 mb-2.5">
+        <div>
+          <h1 class="text-xl font-extrabold text-[#0f4c81] leading-tight">تقرير يومي Daily Report</h1>
+          <p class="text-xs font-bold text-slate-600">تقرير زيارات يومية مندوبين تيسيل</p>
+        </div>
+        <div class="flex items-center gap-2">
+          <div class="badge-box border border-[#0f4c81] bg-sky-50 text-[#093255] px-3 py-1 rounded-md text-xs font-bold" id="dayNameBadge">اليوم: --</div>
+          <div class="badge-box border border-[#0f4c81] bg-sky-50 text-[#093255] px-3 py-1 rounded-md text-xs font-bold" id="dateTextBadge">التاريخ: --</div>
+        </div>
+      </div>
+
+      <!-- بيانات المندوب والمنطقة -->
+      <div class="meta-row grid grid-cols-2 gap-4 mb-2.5">
+        <div class="flex items-center gap-2 text-xs font-extrabold text-[#093255]">
+          <label for="repName" class="whitespace-nowrap">اسم المندوب:</label>
+          <input type="text" id="repName" placeholder="أدخل اسم المندوب..." class="flex-1 border-b border-dashed border-slate-600 bg-slate-50 focus:bg-yellow-50 px-2 py-1 rounded-t outline-none text-slate-900 font-bold" />
+        </div>
+        <div class="flex items-center gap-2 text-xs font-extrabold text-[#093255]">
+          <label for="areaName" class="whitespace-nowrap">المربع - المنطقة:</label>
+          <input type="text" id="areaName" list="areasDatalist" placeholder="اختر أو أدخل المربع أو المنطقة..." class="flex-1 border-b border-dashed border-slate-600 bg-slate-50 focus:bg-yellow-50 px-2 py-1 rounded-t outline-none text-slate-900 font-bold" />
+          <button type="button" id="loadAreaDoctorsBtn" class="no-print px-2.5 py-1 rounded-md bg-indigo-600 hover:bg-indigo-700 text-white text-[11px] font-bold whitespace-nowrap shadow-sm" title="تنزيل جميع أطباء وصيدليات هذه المنطقة في الجدول">⬇️ تنزيل أطباء المنطقة</button>
+        </div>
+      </div>
+
+      <!-- قوائم الاقتراح التلقائي المرتبطة بالمنطقة المختارة -->
+      <datalist id="areasDatalist"></datalist>
+      <datalist id="doctorsDatalist"></datalist>
+      <datalist id="pharmaciesDatalist"></datalist>
+
+      <!-- الجدول الكامل المكون من 13 عموداً بنسب تساوي 100% -->
+      <table class="report-table mb-2.5" id="visitsTable">
+        <colgroup>
+          <col class="c-num" />
+          <col class="c-doc" />
+          <col class="c-addr" />
+          <col class="c-time" />
+          <col class="c-purpose" />
+          <col class="c-sample" />
+          <col class="c-ph1" />
+          <col class="c-qty1" />
+          <col class="c-ph2" />
+          <col class="c-qty2" />
+          <col class="c-ph3" />
+          <col class="c-qty3" />
+          <col class="c-notes" />
+        </colgroup>
+        <thead>
+          <tr>
+            <th>م</th>
+            <th>اسم الطبيب / الطبيبة</th>
+            <th>عنوان الطبيب</th>
+            <th>وقت الزيارة</th>
+            <th>الغرض من الزيارة</th>
+            <th>عينة بروشور</th>
+            <th class="ph-alt">اسم الصيدلية (1)</th>
+            <th class="ph-alt">كمية الطلب</th>
+            <th>اسم الصيدلية (2)</th>
+            <th>كمية الطلب</th>
+            <th class="ph-alt">اسم الصيدلية (3)</th>
+            <th class="ph-alt">كمية الطلب</th>
+            <th>ملاحظات</th>
+          </tr>
+        </thead>
+        <tbody id="tableBody"></tbody>
+        <tfoot>
+          <tr class="totals-row">
+            <td colspan="5" id="totalVisitsText">إجمالي الأطباء المزارين: 0</td>
+            <td id="totalSamplesText">العينات: 0</td>
+            <td colspan="2" id="totalQty1Text">إجمالي (1): 0</td>
+            <td colspan="2" id="totalQty2Text">إجمالي (2): 0</td>
+            <td colspan="2" id="totalQty3Text">إجمالي (3): 0</td>
+            <td class="grand-total" id="grandTotalText">إجمالي الطلبات: 0</td>
+          </tr>
+        </tfoot>
+      </table>
+
+      <!-- صف واحد مدمج: ملاحظات مشرف الفرع بجانب لوحة التوقيع الإلكتروني -->
+      <div class="report-footer grid grid-cols-[1.45fr_1fr] gap-3 items-stretch mt-1">
+        <div class="footer-box border border-slate-800 rounded-lg p-2 flex flex-col gap-1 bg-white">
+          <div class="footer-box-title text-xs font-extrabold text-[#093255]">ملاحظات مشرف الفرع</div>
+          <textarea id="supervisorNotes" placeholder="اكتب ملاحظات مشرف الفرع هنا..." class="supervisor-notes w-full min-h-[62px] border border-dashed border-slate-300 bg-slate-50 focus:bg-yellow-50 rounded p-1.5 text-xs font-semibold outline-none resize-none text-slate-900"></textarea>
+        </div>
+
+        <div class="footer-box border border-slate-800 rounded-lg p-2 flex flex-col gap-1 bg-white">
+          <div class="footer-box-title flex items-center justify-between text-xs font-extrabold text-[#093255]">
+            <span>توقيع المندوب</span>
+            <button type="button" id="clearSigBtn" class="sig-clear-btn no-print text-[10.5px] font-bold px-2 py-0.5 bg-red-100 text-red-800 border border-red-300 rounded hover:bg-red-200">مسح التوقيع</button>
+          </div>
+          <div class="sig-pad-wrap" id="sigPadWrap">
+            <canvas id="sigCanvas"></canvas>
+            <span class="sig-placeholder absolute inset-0 flex items-center justify-center text-[11px] text-slate-400 pointer-events-none font-semibold" id="sigPlaceholder">وقّع هنا باللمس أو الماوس</span>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </main>
+
+  <div class="hint-bar no-print max-w-[1400px] mx-auto mt-2.5 text-center text-xs text-slate-600 font-semibold">
+    💡 تم تفعيل الحفظ التلقائي داخل قاعدة بيانات الهاتف/المتصفح (<strong class="text-[#093255]">TessilReportsDB</strong>). للطباعة الصحيحة اختر: <strong class="text-[#093255]">أفقي (Landscape)</strong> و<strong class="text-[#093255]">A4</strong>.
+  </div>
+
+  <!-- نافذة سجل التقارير المحفوظة -->
+  <div class="modal-backdrop no-print" id="historyModal">
+    <div class="bg-white w-full max-w-xl max-h-[85vh] rounded-xl overflow-hidden flex flex-col shadow-2xl">
+      <div class="bg-[#0f4c81] text-white px-4 py-3 flex justify-between items-center">
+        <strong class="text-sm">📂 سجل التقارير المحفوظة (TessilReportsDB)</strong>
+        <button type="button" id="closeHistoryBtn" class="bg-white text-[#093255] px-2.5 py-0.5 rounded font-bold text-xs">✖</button>
+      </div>
+      <div class="p-3 overflow-y-auto" id="historyList"></div>
+    </div>
+  </div>
+
+  <!-- نافذة إدارة المناطق والأطباء والصيدليات -->
+  <div class="modal-backdrop no-print" id="areasModal">
+    <div class="bg-white w-full max-w-4xl max-h-[90vh] rounded-xl overflow-hidden flex flex-col shadow-2xl">
+      <div class="bg-[#0f4c81] text-white px-4 py-3 flex justify-between items-center gap-2">
+        <strong class="text-xs sm:text-sm leading-snug">⚙️ إدارة المناطق والبيانات الأساسية (الأطباء والصيدليات)</strong>
+        <button type="button" id="closeAreasBtn" class="bg-white text-[#093255] px-2.5 py-0.5 rounded font-bold text-xs shrink-0">✖</button>
+      </div>
+
+      <div class="p-3 overflow-y-auto flex-1 bg-slate-50">
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
+
+          <!-- العمود 1: قائمة المناطق -->
+          <div class="bg-white border border-slate-200 rounded-lg p-3 flex flex-col gap-2">
+            <h3 class="text-xs font-extrabold text-[#093255] border-b pb-1.5">📍 المناطق (المربعات)</h3>
+            <div class="flex gap-1.5">
+              <input type="text" id="newAreaInput" placeholder="اسم المنطقة الجديدة..." class="flex-1 min-w-0 border border-slate-300 rounded-md px-2 py-1.5 text-xs font-semibold outline-none focus:border-[#0f4c81]" />
+              <button type="button" id="addAreaBtn" class="px-3 py-1.5 rounded-md bg-[#0f4c81] hover:bg-[#093255] text-white text-xs font-bold shrink-0">إضافة</button>
+            </div>
+            <div id="areasListContainer" class="flex flex-col gap-1.5 mt-1 max-h-[260px] md:max-h-[340px] overflow-y-auto"></div>
+          </div>
+
+          <!-- العمود 2 و 3: تفاصيل المنطقة المختارة (الأطباء وصيدليات كل طبيب) -->
+          <div class="md:col-span-2 bg-white border border-slate-200 rounded-lg p-3 flex flex-col gap-3">
+            <div id="areaDetailsEmpty" class="text-center text-slate-500 text-xs font-bold py-12">
+              اختر منطقة من القائمة لإدارة الأطباء والصيدليات المرتبطين بها
+            </div>
+
+            <div id="areaDetailsPanel" class="hidden flex flex-col gap-3">
+              <!-- شريط رأس المنطقة المرن لمنع تداخل الأزرار على شاشات الجوال -->
+              <div class="flex flex-wrap items-center justify-between gap-2 border-b pb-2.5">
+                <div class="flex flex-wrap items-center gap-1.5 flex-1 min-w-[200px]">
+                  <span class="text-xs font-extrabold text-[#093255] whitespace-nowrap">المنطقة:</span>
+                  <input type="text" id="editAreaNameInput" class="flex-1 min-w-[120px] border border-slate-300 rounded-md px-2 py-1 text-xs font-bold text-[#0f4c81] outline-none focus:border-[#0f4c81]" />
+                </div>
+                <div class="flex items-center gap-1.5 shrink-0">
+                  <button type="button" id="renameAreaBtn" class="px-2.5 py-1 rounded-md bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-bold whitespace-nowrap">💾 حفظ الاسم</button>
+                  <button type="button" id="deleteAreaBtn" class="px-2 py-1 rounded-md bg-red-600 hover:bg-red-700 text-white text-[11px] font-bold whitespace-nowrap">🗑️ حذف</button>
+                </div>
+              </div>
+
+              <!-- قسم الأطباء المربوطين بالمنطقة وصيدليات كل طبيب -->
+              <div class="border border-sky-200 bg-sky-50/50 rounded-lg p-2.5">
+                <div class="flex flex-wrap items-center justify-between gap-1 mb-2">
+                  <h4 class="text-xs font-extrabold text-[#093255]">👨‍⚕️ الأطباء المربوطون بالمنطقة وصيدليات كل طبيب (1، 2، 3)</h4>
+                  <button type="button" id="cancelEditDoctorBtn" class="hidden text-[11px] font-bold text-slate-600 hover:text-slate-900 underline">إلغاء التعديل</button>
+                </div>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-1.5 mb-2">
+                  <input type="text" id="newDoctorNameInput" placeholder="اسم الطبيب / الطبيبة *" class="border border-slate-300 rounded-md px-2 py-1.5 text-xs font-semibold bg-white outline-none focus:border-[#0f4c81]" />
+                  <input type="text" id="newDoctorAddressInput" placeholder="موقع / عنوان الطبيب" class="border border-slate-300 rounded-md px-2 py-1.5 text-xs font-semibold bg-white outline-none focus:border-[#0f4c81]" />
+                </div>
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-1.5 mb-2">
+                  <input type="text" id="newDoctorPh1Input" placeholder="اسم الصيدلية (1)" class="border border-teal-300 rounded-md px-2 py-1.5 text-xs font-semibold bg-white outline-none focus:border-[#0ea5a4]" />
+                  <input type="text" id="newDoctorPh2Input" placeholder="اسم الصيدلية (2)" class="border border-teal-300 rounded-md px-2 py-1.5 text-xs font-semibold bg-white outline-none focus:border-[#0ea5a4]" />
+                  <input type="text" id="newDoctorPh3Input" placeholder="اسم الصيدلية (3)" class="border border-teal-300 rounded-md px-2 py-1.5 text-xs font-semibold bg-white outline-none focus:border-[#0ea5a4]" />
+                </div>
+                <button type="button" id="addDoctorBtn" class="w-full sm:w-auto px-4 py-1.5 rounded-md bg-[#0ea5a4] hover:bg-[#0f766e] text-white text-xs font-bold mb-2">➕ إضافة طبيب مع صيدلياته</button>
+                <div id="areaDoctorsList" class="flex flex-col gap-1.5 max-h-[260px] overflow-y-auto mt-1"></div>
+              </div>
+            </div>
+          </div>
+
+        </div>
       </div>
     </div>
   </div>
+
+  <!-- نافذة تأكيد الحذف المخصصة (بدلاً من confirm/alert) -->
+  <div class="modal-backdrop no-print" id="confirmModal">
+    <div class="bg-white w-full max-w-sm rounded-xl overflow-hidden shadow-2xl text-center">
+      <div class="bg-[#0f4c81] text-white px-4 py-2.5 flex justify-between items-center">
+        <strong class="text-sm">⚠️ تأكيد الإجراء</strong>
+        <button type="button" id="confirmCancelTop" class="bg-white text-[#093255] px-2 py-0.5 rounded font-bold text-xs">✖</button>
+      </div>
+      <div class="p-4">
+        <p id="confirmMessage" class="text-sm font-bold text-slate-800 mb-4"></p>
+        <div class="flex justify-center gap-2">
+          <button type="button" id="confirmOkBtn" class="px-4 py-1.5 rounded-lg bg-red-600 hover:bg-red-700 text-white text-xs font-bold">نعم، موافق</button>
+          <button type="button" id="confirmCancelBtn" class="px-4 py-1.5 rounded-lg bg-slate-200 hover:bg-slate-300 text-slate-800 text-xs font-bold">إلغاء</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- إشعار سريع -->
+  <div class="toast no-print fixed bottom-5 left-1/2 -translate-x-1/2 bg-slate-900 text-white px-4 py-2 rounded-full text-xs font-bold shadow-lg hidden z-[2000]" id="toast"></div>
 
   <script>
+    /* =====================================================
+       1. قاعدة البيانات المحلية IndexedDB (الإصدار 3) مع بديل localStorage
+       ===================================================== */
     const DB_NAME = 'TessilReportsDB';
-    const STORE_REPORTS = 'reports';
-    const STORE_MASTER = 'master_areas';
-    const ROW_COUNT = 12;
+    const DB_VERSION = 3;
+    const STORE_NAME = 'daily_reports';
+    const AREAS_STORE = 'master_areas';
+    const LS_PREFIX = 'tessil_report_';
+    const LS_AREAS_KEY = 'tessil_master_areas_v3';
+    const SEED_FLAG = 'tessil_demo_seeded_v3';
+    const SEED_AREAS_FLAG = 'tessil_areas_seeded_v3';
 
-    const reportDateEl = document.getElementById('reportDate');
-    const reportBody = document.getElementById('reportBody');
-    const areaSelect = document.getElementById('areaSelect');
-    const statusText = document.getElementById('statusText');
-    const sigCanvas = document.getElementById('sigCanvas');
-    const sigCtx = sigCanvas.getContext('2d');
-
-    let db = null;
-    let masterAreas = [];
-    let drawing = false;
-
-    function todayISO() {
-      return new Date().toISOString().slice(0, 10);
-    }
-
-    function setStatus(msg) {
-      statusText.textContent = msg;
-    }
+    let dbInstance = null;
+    let cachedAreas = [];
+    let selectedAreaName = null;
+    let editingDoctorIndex = null;
 
     function openDB() {
       return new Promise((resolve) => {
-        if (!('indexedDB' in window)) return resolve(null);
-        const req = indexedDB.open(DB_NAME, 1);
-        req.onupgradeneeded = (e) => {
-          const d = e.target.result;
-          if (!d.objectStoreNames.contains(STORE_REPORTS)) d.createObjectStore(STORE_REPORTS, { keyPath: 'date' });
-          if (!d.objectStoreNames.contains(STORE_MASTER)) d.createObjectStore(STORE_MASTER, { keyPath: 'id', autoIncrement: true });
-        };
-        req.onsuccess = () => resolve(req.result);
-        req.onerror = () => resolve(null);
+        const dbBadge = document.getElementById('dbBadge');
+        if (!window.indexedDB) {
+          dbBadge.textContent = 'localStorage';
+          return resolve(null);
+        }
+        try {
+          const req = indexedDB.open(DB_NAME, DB_VERSION);
+          req.onupgradeneeded = (e) => {
+            const db = e.target.result;
+            if (!db.objectStoreNames.contains(STORE_NAME)) {
+              db.createObjectStore(STORE_NAME, { keyPath: 'date' });
+            }
+            if (!db.objectStoreNames.contains(AREAS_STORE)) {
+              db.createObjectStore(AREAS_STORE, { keyPath: 'name' });
+            }
+          };
+          req.onsuccess = (e) => {
+            dbInstance = e.target.result;
+            dbBadge.textContent = 'IndexedDB v3';
+            resolve(dbInstance);
+          };
+          req.onerror = () => {
+            dbBadge.textContent = 'localStorage';
+            resolve(null);
+          };
+        } catch {
+          dbBadge.textContent = 'localStorage';
+          resolve(null);
+        }
       });
     }
 
-    function createRow(data = {}, index = 0) {
+    async function areasPut(area) {
+      if (!area || !area.name) return false;
+      const cleanArea = {
+        name: area.name.trim(),
+        doctors: Array.isArray(area.doctors) ? area.doctors.map(d => ({
+          name: (d.name || '').trim(),
+          address: (d.address || '').trim(),
+          ph1: (d.ph1 || '').trim(),
+          ph2: (d.ph2 || '').trim(),
+          ph3: (d.ph3 || '').trim()
+        })) : []
+      };
+      if (dbInstance) {
+        return new Promise((resolve, reject) => {
+          const tx = dbInstance.transaction(AREAS_STORE, 'readwrite');
+          tx.objectStore(AREAS_STORE).put(cleanArea);
+          tx.oncomplete = () => resolve(true);
+          tx.onerror = () => reject(tx.error);
+        });
+      }
+      const list = await areasGetAll();
+      const idx = list.findIndex(a => a.name === cleanArea.name);
+      if (idx >= 0) list[idx] = cleanArea;
+      else list.push(cleanArea);
+      localStorage.setItem(LS_AREAS_KEY, JSON.stringify(list));
+      return true;
+    }
+
+    async function areasGetAll() {
+      if (dbInstance) {
+        return new Promise((resolve) => {
+          const tx = dbInstance.transaction(AREAS_STORE, 'readonly');
+          const req = tx.objectStore(AREAS_STORE).getAll();
+          req.onsuccess = () => {
+            const list = req.result || [];
+            list.sort((a, b) => (a.name || '').localeCompare(b.name || '', 'ar'));
+            resolve(list);
+          };
+          req.onerror = () => resolve([]);
+        });
+      }
+      try {
+        const raw = localStorage.getItem(LS_AREAS_KEY);
+        const list = raw ? JSON.parse(raw) : [];
+        list.sort((a, b) => (a.name || '').localeCompare(b.name || '', 'ar'));
+        return list;
+      } catch {
+        return [];
+      }
+    }
+
+    async function areasDelete(areaName) {
+      if (dbInstance) {
+        return new Promise((resolve) => {
+          const tx = dbInstance.transaction(AREAS_STORE, 'readwrite');
+          tx.objectStore(AREAS_STORE).delete(areaName);
+          tx.oncomplete = () => resolve(true);
+          tx.onerror = () => resolve(false);
+        });
+      }
+      const list = (await areasGetAll()).filter(a => a.name !== areaName);
+      localStorage.setItem(LS_AREAS_KEY, JSON.stringify(list));
+      return true;
+    }
+
+    async function dbPut(record) {
+      if (dbInstance) {
+        return new Promise((resolve, reject) => {
+          const tx = dbInstance.transaction(STORE_NAME, 'readwrite');
+          tx.objectStore(STORE_NAME).put(record);
+          tx.oncomplete = () => resolve(true);
+          tx.onerror = () => reject(tx.error);
+        });
+      }
+      localStorage.setItem(LS_PREFIX + record.date, JSON.stringify(record));
+      return true;
+    }
+
+    async function dbGet(dateKey) {
+      if (dbInstance) {
+        return new Promise((resolve) => {
+          const tx = dbInstance.transaction(STORE_NAME, 'readonly');
+          const req = tx.objectStore(STORE_NAME).get(dateKey);
+          req.onsuccess = () => resolve(req.result || null);
+          req.onerror = () => resolve(null);
+        });
+      }
+      try {
+        const raw = localStorage.getItem(LS_PREFIX + dateKey);
+        return raw ? JSON.parse(raw) : null;
+      } catch {
+        return null;
+      }
+    }
+
+    async function dbGetAll() {
+      if (dbInstance) {
+        return new Promise((resolve) => {
+          const tx = dbInstance.transaction(STORE_NAME, 'readonly');
+          const req = tx.objectStore(STORE_NAME).getAll();
+          req.onsuccess = () => {
+            const list = req.result || [];
+            list.sort((a, b) => b.date.localeCompare(a.date));
+            resolve(list);
+          };
+          req.onerror = () => resolve([]);
+        });
+      }
+      const list = [];
+      for (let i = 0; i < localStorage.length; i++) {
+        const k = localStorage.key(i);
+        if (k && k.startsWith(LS_PREFIX)) {
+          try { list.push(JSON.parse(localStorage.getItem(k))); } catch {}
+        }
+      }
+      list.sort((a, b) => b.date.localeCompare(a.date));
+      return list;
+    }
+
+    async function dbDelete(dateKey) {
+      if (dbInstance) {
+        return new Promise((resolve) => {
+          const tx = dbInstance.transaction(STORE_NAME, 'readwrite');
+          tx.objectStore(STORE_NAME).delete(dateKey);
+          tx.oncomplete = () => resolve(true);
+          tx.onerror = () => resolve(false);
+        });
+      }
+      localStorage.removeItem(LS_PREFIX + dateKey);
+      return true;
+    }
+
+    /* =====================================================
+       2. عناصر الواجهة وإدارة التواريخ والإشعارات
+       ===================================================== */
+    const reportDateEl = document.getElementById('reportDate');
+    const dayNameBadge = document.getElementById('dayNameBadge');
+    const dateTextBadge = document.getElementById('dateTextBadge');
+    const repNameEl = document.getElementById('repName');
+    const areaNameEl = document.getElementById('areaName');
+    const tableBody = document.getElementById('tableBody');
+    const supervisorNotesEl = document.getElementById('supervisorNotes');
+    const saveStatusEl = document.getElementById('saveStatus');
+    const toastEl = document.getElementById('toast');
+
+    const ARABIC_DAYS = ['الأحد', 'الإثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت'];
+
+    function todayISO() {
+      const d = new Date();
+      const offset = d.getTimezoneOffset() * 60000;
+      return new Date(d.getTime() - offset).toISOString().slice(0, 10);
+    }
+
+    function updateDateBadges(isoDate) {
+      if (!isoDate) return;
+      const [y, m, d] = isoDate.split('-').map(Number);
+      const dt = new Date(y, m - 1, d);
+      dayNameBadge.textContent = 'اليوم: ' + ARABIC_DAYS[dt.getDay()];
+      dateTextBadge.textContent = `التاريخ: ${d}-${m}-${y}`;
+    }
+
+    function showToast(msg) {
+      toastEl.textContent = msg;
+      toastEl.classList.remove('hidden');
+      clearTimeout(window._toastTimer);
+      window._toastTimer = setTimeout(() => {
+        toastEl.classList.add('hidden');
+      }, 2400);
+    }
+
+    /* =====================================================
+       3. نافذة التأكيد المخصصة (بدلاً من confirm)
+       ===================================================== */
+    const confirmModal = document.getElementById('confirmModal');
+    const confirmMessage = document.getElementById('confirmMessage');
+    let pendingConfirmCallback = null;
+
+    function askConfirm(message, onYes) {
+      confirmMessage.textContent = message;
+      pendingConfirmCallback = onYes;
+      confirmModal.classList.add('open');
+    }
+
+    function closeConfirm() {
+      confirmModal.classList.remove('open');
+      pendingConfirmCallback = null;
+    }
+
+    document.getElementById('confirmOkBtn').addEventListener('click', () => {
+      const fn = pendingConfirmCallback;
+      closeConfirm();
+      if (typeof fn === 'function') fn();
+    });
+    document.getElementById('confirmCancelBtn').addEventListener('click', closeConfirm);
+    document.getElementById('confirmCancelTop').addEventListener('click', closeConfirm);
+
+    /* =====================================================
+       4. بناء صفوف الجدول وحساب الإجماليات تلقائياً
+       ===================================================== */
+    function escapeAttr(val) {
+      if (val === undefined || val === null) return '';
+      return String(val)
+        .replace(/&/g, '&amp;')
+        .replace(/"/g, '&quot;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;');
+    }
+
+    function createRow(data = {}) {
       const tr = document.createElement('tr');
-      const cols = [
-        data.doctor || '',
-        data.specialty || '',
-        data.ph1 || '',
-        data.ph2 || '',
-        data.ph3 || '',
-        data.visitType || 'حضورية',
-        data.samples || '',
-        data.orders || '',
-        data.orderValue || '',
-        data.collection || '',
-        data.rating || '',
-        data.notes || ''
-      ];
-      tr.innerHTML = `<td>${index + 1}</td>` + cols.map((val, i) => {
-        const isNum = [6, 7, 8, 9].includes(i);
-        return `<td><input type="${isNum ? 'number' : 'text'}" step="any" value="${String(val).replace(/"/g, '&quot;')}" /></td>`;
-      }).join('');
-      tr.querySelectorAll('input').forEach((inp) => inp.addEventListener('input', recalcTotals));
-      return tr;
-    }
+      tr.className = 'h-[30px] hover:bg-slate-50';
+      tr.innerHTML = `
+        <td class="bg-slate-100 font-bold text-[#093255] text-[11px]">
+          <span class="r-idx">1</span>
+          <button type="button" class="del-row-btn no-print block mx-auto mt-0.5 w-4 h-4 leading-none text-[9px] bg-red-100 text-red-700 border border-red-300 rounded" title="حذف الصف">✖</button>
+        </td>
+        <td><input type="text" data-k="doctor" list="doctorsDatalist" value="${escapeAttr(data.doctor)}" /></td>
+        <td><input type="text" data-k="address" value="${escapeAttr(data.address)}" /></td>
+        <td><input type="text" data-k="time" value="${escapeAttr(data.time)}" placeholder="10 ص" /></td>
+        <td><input type="text" data-k="purpose" value="${escapeAttr(data.purpose)}" /></td>
+        <td>
+          <select data-k="sample">
+            <option value=""></option>
+            <option value="نعم" ${data.sample === 'نعم' ? 'selected' : ''}>نعم</option>
+            <option value="لا" ${data.sample === 'لا' ? 'selected' : ''}>لا</option>
+          </select>
+        </td>
+        <td><input type="text" data-k="ph1" list="pharmaciesDatalist" value="${escapeAttr(data.ph1)}" /></td>
+        <td><input type="number" min="0" step="1" data-k="qty1" value="${escapeAttr(data.qty1)}" /></td>
+        <td><input type="text" data-k="ph2" list="pharmaciesDatalist" value="${escapeAttr(data.ph2)}" /></td>
+        <td><input type="number" min="0" step="1" data-k="qty2" value="${escapeAttr(data.qty2)}" /></td>
+        <td><input type="text" data-k="ph3" list="pharmaciesDatalist" value="${escapeAttr(data.ph3)}" /></td>
+        <td><input type="number" min="0" step="1" data-k="qty3" value="${escapeAttr(data.qty3)}" /></td>
+        <td><input type="text" data-k="notes" value="${escapeAttr(data.notes)}" /></td>
+      `;
 
-    function buildEmptyRows(count = ROW_COUNT) {
-      reportBody.innerHTML = '';
-      for (let i = 0; i < count; i++) reportBody.appendChild(createRow({}, i));
-      recalcTotals();
-    }
+      const docInput = tr.querySelector('[data-k="doctor"]');
+      const addrInput = tr.querySelector('[data-k="address"]');
+      const ph1Input = tr.querySelector('[data-k="ph1"]');
+      const ph2Input = tr.querySelector('[data-k="ph2"]');
+      const ph3Input = tr.querySelector('[data-k="ph3"]');
 
-    function recalcTotals() {
-      let samples = 0, orders = 0, orderValue = 0, collection = 0;
-      [...reportBody.querySelectorAll('tr')].forEach((tr, idx) => {
-        tr.cells[0].textContent = idx + 1;
-        const inputs = tr.querySelectorAll('input');
-        samples += Number(inputs[6]?.value || 0);
-        orders += Number(inputs[7]?.value || 0);
-        orderValue += Number(inputs[8]?.value || 0);
-        collection += Number(inputs[9]?.value || 0);
+      // تعبئة عنوان الطبيب وصيدلياته تلقائياً عند اختيار اسمه
+      docInput.addEventListener('input', () => {
+        const currentArea = getSelectedAreaObject();
+        if (currentArea && currentArea.doctors) {
+          const val = docInput.value.trim();
+          const match = currentArea.doctors.find(d => (d.name || '').trim() === val);
+          if (match) {
+            if (match.address) addrInput.value = match.address;
+            if (match.ph1) ph1Input.value = match.ph1;
+            if (match.ph2) ph2Input.value = match.ph2;
+            if (match.ph3) ph3Input.value = match.ph3;
+          }
+        }
       });
-      document.getElementById('sumSamples').textContent = samples;
-      document.getElementById('sumOrders').textContent = orders;
-      document.getElementById('sumOrderValue').textContent = orderValue.toFixed(2);
-      document.getElementById('sumCollection').textContent = collection.toFixed(2);
+
+      tr.querySelector('.del-row-btn').addEventListener('click', () => {
+        if (tableBody.querySelectorAll('tr').length > 1) {
+          tr.remove();
+          renumberRows();
+        } else {
+          tr.querySelectorAll('input, select').forEach(el => el.value = '');
+        }
+        calcTotals();
+        scheduleAutoSave();
+      });
+
+      tr.querySelectorAll('input, select').forEach(el => {
+        el.addEventListener('input', () => {
+          calcTotals();
+          scheduleAutoSave();
+        });
+      });
+
+      tableBody.appendChild(tr);
+      renumberRows();
     }
 
-    function collectReport() {
-      const rows = [...reportBody.querySelectorAll('tr')].map((tr) => {
-        const i = tr.querySelectorAll('input');
-        return {
-          doctor: i[0].value.trim(),
-          specialty: i[1].value.trim(),
-          ph1: i[2].value.trim(),
-          ph2: i[3].value.trim(),
-          ph3: i[4].value.trim(),
-          visitType: i[5].value.trim(),
-          samples: i[6].value,
-          orders: i[7].value,
-          orderValue: i[8].value,
-          collection: i[9].value,
-          rating: i[10].value.trim(),
-          notes: i[11].value.trim()
+    function renumberRows() {
+      tableBody.querySelectorAll('tr').forEach((tr, i) => {
+        tr.querySelector('.r-idx').textContent = i + 1;
+      });
+    }
+
+    function calcTotals() {
+      let visits = 0, samples = 0, q1 = 0, q2 = 0, q3 = 0;
+      tableBody.querySelectorAll('tr').forEach(tr => {
+        if (tr.querySelector('[data-k="doctor"]').value.trim()) visits++;
+        if (tr.querySelector('[data-k="sample"]').value === 'نعم') samples++;
+        q1 += Number(tr.querySelector('[data-k="qty1"]').value) || 0;
+        q2 += Number(tr.querySelector('[data-k="qty2"]').value) || 0;
+        q3 += Number(tr.querySelector('[data-k="qty3"]').value) || 0;
+      });
+
+      document.getElementById('totalVisitsText').textContent = `إجمالي الأطباء المزارين: ${visits}`;
+      document.getElementById('totalSamplesText').textContent = `العينات: ${samples}`;
+      document.getElementById('totalQty1Text').textContent = `إجمالي (1): ${q1}`;
+      document.getElementById('totalQty2Text').textContent = `إجمالي (2): ${q2}`;
+      document.getElementById('totalQty3Text').textContent = `إجمالي (3): ${q3}`;
+      document.getElementById('grandTotalText').textContent = `إجمالي الطلبات: ${q1 + q2 + q3}`;
+    }
+
+    /* =====================================================
+       5. التوقيع الإلكتروني (devicePixelRatio + Pointer Events)
+       ===================================================== */
+    const sigCanvas = document.getElementById('sigCanvas');
+    const sigPadWrap = document.getElementById('sigPadWrap');
+    const sigPlaceholder = document.getElementById('sigPlaceholder');
+    const sigCtx = sigCanvas.getContext('2d');
+    let isDrawing = false;
+    let hasSig = false;
+    let currentSigData = null;
+
+    function configureSigContext() {
+      sigCtx.strokeStyle = '#0f172a';
+      sigCtx.lineWidth = 2.2;
+      sigCtx.lineCap = 'round';
+      sigCtx.lineJoin = 'round';
+    }
+
+    function resizeSigCanvas(preserve = true) {
+      const rect = sigPadWrap.getBoundingClientRect();
+      if (!rect.width || !rect.height) return;
+      const dpr = Math.max(window.devicePixelRatio || 1, 1);
+      const prevData = preserve && hasSig ? (currentSigData || sigCanvas.toDataURL('image/png')) : null;
+
+      sigCanvas.width = Math.round(rect.width * dpr);
+      sigCanvas.height = Math.round(rect.height * dpr);
+      sigCtx.setTransform(1, 0, 0, 1, 0, 0);
+      sigCtx.scale(dpr, dpr);
+      configureSigContext();
+
+      if (prevData) {
+        const img = new Image();
+        img.onload = () => {
+          sigCtx.drawImage(img, 0, 0, rect.width, rect.height);
         };
+        img.src = prevData;
+      }
+    }
+
+    function getCanvasPoint(e) {
+      const rect = sigCanvas.getBoundingClientRect();
+      const src = e.touches && e.touches.length ? e.touches[0] : e;
+      return {
+        x: src.clientX - rect.left,
+        y: src.clientY - rect.top
+      };
+    }
+
+    function handleSigStart(e) {
+      if (e.button !== undefined && e.button !== 0) return;
+      e.preventDefault();
+      if (sigCanvas.width === 0 || sigCanvas.height === 0) {
+        resizeSigCanvas(false);
+      }
+      isDrawing = true;
+      hasSig = true;
+      sigPlaceholder.style.display = 'none';
+      configureSigContext();
+      const p = getCanvasPoint(e);
+      sigCtx.beginPath();
+      sigCtx.moveTo(p.x, p.y);
+      sigCtx.lineTo(p.x + 0.1, p.y + 0.1);
+      sigCtx.stroke();
+      if (sigCanvas.setPointerCapture && e.pointerId !== undefined) {
+        try { sigCanvas.setPointerCapture(e.pointerId); } catch {}
+      }
+    }
+
+    function handleSigMove(e) {
+      if (!isDrawing) return;
+      e.preventDefault();
+      const p = getCanvasPoint(e);
+      sigCtx.lineTo(p.x, p.y);
+      sigCtx.stroke();
+    }
+
+    function handleSigEnd(e) {
+      if (!isDrawing) return;
+      e.preventDefault();
+      isDrawing = false;
+      sigCtx.closePath();
+      currentSigData = sigCanvas.toDataURL('image/png');
+      scheduleAutoSave();
+    }
+
+    if (window.PointerEvent) {
+      sigCanvas.addEventListener('pointerdown', handleSigStart, { passive: false });
+      sigCanvas.addEventListener('pointermove', handleSigMove, { passive: false });
+      sigCanvas.addEventListener('pointerup', handleSigEnd, { passive: false });
+      sigCanvas.addEventListener('pointercancel', handleSigEnd, { passive: false });
+    } else {
+      sigCanvas.addEventListener('mousedown', handleSigStart);
+      sigCanvas.addEventListener('mousemove', handleSigMove);
+      window.addEventListener('mouseup', handleSigEnd);
+      sigCanvas.addEventListener('touchstart', handleSigStart, { passive: false });
+      sigCanvas.addEventListener('touchmove', handleSigMove, { passive: false });
+      sigCanvas.addEventListener('touchend', handleSigEnd, { passive: false });
+    }
+
+    document.getElementById('clearSigBtn').addEventListener('click', () => {
+      const rect = sigPadWrap.getBoundingClientRect();
+      sigCtx.clearRect(0, 0, rect.width || sigCanvas.width, rect.height || sigCanvas.height);
+      hasSig = false;
+      currentSigData = null;
+      sigPlaceholder.style.display = 'flex';
+      scheduleAutoSave();
+    });
+
+    function loadSignature(dataUrl) {
+      currentSigData = dataUrl || null;
+      const rect = sigPadWrap.getBoundingClientRect();
+      sigCtx.clearRect(0, 0, rect.width || sigCanvas.width, rect.height || sigCanvas.height);
+      if (!dataUrl) {
+        hasSig = false;
+        sigPlaceholder.style.display = 'flex';
+        return;
+      }
+      hasSig = true;
+      sigPlaceholder.style.display = 'none';
+      const img = new Image();
+      img.onload = () => {
+        const r = sigPadWrap.getBoundingClientRect();
+        sigCtx.drawImage(img, 0, 0, r.width || 300, r.height || 62);
+      };
+      img.src = dataUrl;
+    }
+
+    /* =====================================================
+       6. البيانات التجريبية والربط الهرمي (المنطقة ← الأطباء ← الصيدليات)
+       ===================================================== */
+    async function seedMasterAreasIfFirstTime() {
+      if (localStorage.getItem(SEED_AREAS_FLAG)) return;
+      const existing = await areasGetAll();
+      if (existing.length > 0) {
+        localStorage.setItem(SEED_AREAS_FLAG, '1');
+        return;
+      }
+      const demoAreas = [
+        {
+          name: 'الجراف',
+          doctors: [
+            {
+              name: 'د. عمار',
+              address: 'خط المطار',
+              ph1: 'الخالد',
+              ph2: 'وانبلاس',
+              ph3: 'السعيده'
+            },
+            {
+              name: 'د. محمد الشامي',
+              address: 'جوار سوق الجراف',
+              ph1: 'صيدلية الإيمان',
+              ph2: 'صيدلية الرحمة',
+              ph3: ''
+            }
+          ]
+        },
+        {
+          name: 'صنعاء - السبعين',
+          doctors: [
+            {
+              name: 'د. سارة العليمي',
+              address: 'شارع حدة - جوار مجمع السبعين',
+              ph1: 'صيدلية الشفاء',
+              ph2: 'صيدلية الأمل',
+              ph3: 'صيدلية العافية'
+            },
+            {
+              name: 'د. خالد المقطري',
+              address: 'جولة المصباحي - عمارة النور',
+              ph1: 'صيدلية النور',
+              ph2: 'صيدلية الدواء',
+              ph3: ''
+            },
+            {
+              name: 'د. منى الحداد',
+              address: 'شارع تعز - أمام المستشفى الجمهوري',
+              ph1: 'صيدلية الحياة',
+              ph2: 'صيدلية اليمن',
+              ph3: 'صيدلية الرازي'
+            }
+          ]
+        }
+      ];
+      for (const a of demoAreas) {
+        await areasPut(a);
+      }
+      localStorage.setItem(SEED_AREAS_FLAG, '1');
+    }
+
+    async function seedDemoDataIfFirstTime() {
+      if (localStorage.getItem(SEED_FLAG)) return;
+      const existing = await dbGetAll();
+      if (existing.length > 0) {
+        localStorage.setItem(SEED_FLAG, '1');
+        return;
+      }
+      const today = todayISO();
+      const demoReport = {
+        date: today,
+        repName: 'أحمد محمد',
+        areaName: 'صنعاء - السبعين',
+        supervisorNotes: 'أداء ممتاز ومتابعة جيدة للصيدليات.',
+        signature: null,
+        rows: [
+          {
+            doctor: 'د. سارة العليمي',
+            address: 'شارع حدة - جوار مجمع السبعين',
+            time: '9:30 ص',
+            purpose: 'زيارة تعريفية',
+            sample: 'نعم',
+            ph1: 'صيدلية الشفاء',
+            qty1: '5',
+            ph2: 'صيدلية الأمل',
+            qty2: '3',
+            ph3: 'صيدلية العافية',
+            qty3: '2',
+            notes: 'مهتمة بالصنف الجديد'
+          },
+          {
+            doctor: 'د. خالد المقطري',
+            address: 'جولة المصباحي - عمارة النور',
+            time: '11:00 ص',
+            purpose: 'متابعة طلبية',
+            sample: 'لا',
+            ph1: 'صيدلية النور',
+            qty1: '10',
+            ph2: 'صيدلية الدواء',
+            qty2: '',
+            ph3: '',
+            qty3: '',
+            notes: 'طلب إعادة زيارة الأسبوع القادم'
+          },
+          {
+            doctor: 'د. منى الحداد',
+            address: 'شارع تعز - أمام المستشفى الجمهوري',
+            time: '1:15 م',
+            purpose: 'تسليم عينات',
+            sample: 'نعم',
+            ph1: 'صيدلية الحياة',
+            qty1: '4',
+            ph2: 'صيدلية اليمن',
+            qty2: '6',
+            ph3: 'صيدلية الرازي',
+            qty3: '',
+            notes: ''
+          },
+          {}, {}, {}, {}, {}
+        ],
+        updatedAt: new Date().toISOString()
+      };
+      await dbPut(demoReport);
+      localStorage.setItem('tessil_default_rep', demoReport.repName);
+      localStorage.setItem(SEED_FLAG, '1');
+    }
+
+    function getSelectedAreaObject() {
+      const name = (areaNameEl.value || '').trim();
+      if (!name) return null;
+      return cachedAreas.find(a => (a.name || '').trim() === name) || null;
+    }
+
+    function refreshDatalists() {
+      const areasDL = document.getElementById('areasDatalist');
+      areasDL.innerHTML = cachedAreas
+        .map(a => `<option value="${escapeAttr(a.name)}"></option>`)
+        .join('');
+
+      const areaObj = getSelectedAreaObject();
+      const doctorsDL = document.getElementById('doctorsDatalist');
+      const pharmaciesDL = document.getElementById('pharmaciesDatalist');
+
+      if (areaObj) {
+        doctorsDL.innerHTML = (areaObj.doctors || [])
+          .map(d => `<option value="${escapeAttr(d.name)}">${escapeAttr(d.address || '')}</option>`)
+          .join('');
+        const phSet = new Set();
+        (areaObj.doctors || []).forEach(d => {
+          if (d.ph1) phSet.add(d.ph1);
+          if (d.ph2) phSet.add(d.ph2);
+          if (d.ph3) phSet.add(d.ph3);
+        });
+        pharmaciesDL.innerHTML = Array.from(phSet)
+          .map(p => `<option value="${escapeAttr(p)}"></option>`)
+          .join('');
+      } else {
+        doctorsDL.innerHTML = '';
+        pharmaciesDL.innerHTML = '';
+      }
+    }
+
+    async function loadAreasIntoCache() {
+      cachedAreas = await areasGetAll();
+      refreshDatalists();
+    }
+
+    function tableHasUserData() {
+      let hasData = false;
+      tableBody.querySelectorAll('tr').forEach(tr => {
+        const doc = (tr.querySelector('[data-k="doctor"]')?.value || '').trim();
+        const q1 = (tr.querySelector('[data-k="qty1"]')?.value || '').trim();
+        const q2 = (tr.querySelector('[data-k="qty2"]')?.value || '').trim();
+        const q3 = (tr.querySelector('[data-k="qty3"]')?.value || '').trim();
+        const notes = (tr.querySelector('[data-k="notes"]')?.value || '').trim();
+        if (doc || q1 || q2 || q3 || notes) hasData = true;
+      });
+      return hasData;
+    }
+
+    function populateTableFromArea(areaObj, skipConfirm = false) {
+      if (!areaObj) {
+        showToast('اختر منطقة مسجلة أولاً لتنزيل أطبائها');
+        return;
+      }
+      const docs = areaObj.doctors || [];
+      if (!docs.length) {
+        showToast(`لا يوجد أطباء مضافون لمنطقة "${areaObj.name}" بعد`);
+        return;
+      }
+
+      const doFill = () => {
+        tableBody.innerHTML = '';
+        docs.forEach(doc => {
+          createRow({
+            doctor: doc.name || '',
+            address: doc.address || '',
+            ph1: doc.ph1 || '',
+            ph2: doc.ph2 || '',
+            ph3: doc.ph3 || ''
+          });
+        });
+        while (tableBody.querySelectorAll('tr').length < 8) {
+          createRow({});
+        }
+        calcTotals();
+        scheduleAutoSave();
+        showToast(`تم تنزيل ${docs.length} أطباء مع صيدلياتهم لمنطقة "${areaObj.name}" ✅`);
+      };
+
+      if (!skipConfirm && tableHasUserData()) {
+        askConfirm(`الجدول يحتوي على بيانات حالية. هل تريد استبدالها بأطباء منطقة "${areaObj.name}" (${docs.length} أطباء)؟`, doFill);
+      } else {
+        doFill();
+      }
+    }
+
+    /* =====================================================
+       7. الحفظ والتحميل اليومي
+       ===================================================== */
+    function collectFormData() {
+      const rows = [];
+      tableBody.querySelectorAll('tr').forEach(tr => {
+        const obj = {};
+        tr.querySelectorAll('[data-k]').forEach(el => {
+          obj[el.dataset.k] = el.value;
+        });
+        rows.push(obj);
       });
       return {
         date: reportDateEl.value,
-        repName: document.getElementById('repName').value.trim(),
-        area: areaSelect.value,
-        supervisorName: document.getElementById('supervisorName').value.trim(),
-        generalNotes: document.getElementById('generalNotes').value.trim(),
-        signature: sigCanvas.toDataURL(),
-        rows
+        repName: repNameEl.value.trim(),
+        areaName: areaNameEl.value.trim(),
+        supervisorNotes: supervisorNotesEl.value,
+        signature: hasSig ? (currentSigData || sigCanvas.toDataURL('image/png')) : null,
+        rows,
+        updatedAt: new Date().toISOString()
       };
     }
 
-    function applyReport(rec) {
-      document.getElementById('repName').value = rec?.repName || '';
-      document.getElementById('supervisorName').value = rec?.supervisorName || '';
-      document.getElementById('generalNotes').value = rec?.generalNotes || '';
-      if (rec?.area) {
-        ensureAreaOption(rec.area);
-        areaSelect.value = rec.area;
-      }
-      sigCtx.clearRect(0, 0, sigCanvas.width, sigCanvas.height);
-      if (rec?.signature) {
-        const img = new Image();
-        img.onload = () => sigCtx.drawImage(img, 0, 0);
-        img.src = rec.signature;
-      }
-      const rows = rec?.rows?.length ? rec.rows : [];
-      reportBody.innerHTML = '';
-      const total = Math.max(ROW_COUNT, rows.length);
-      for (let i = 0; i < total; i++) reportBody.appendChild(createRow(rows[i] || {}, i));
-      recalcTotals();
+    let autoSaveTimer = null;
+    function scheduleAutoSave() {
+      saveStatusEl.textContent = 'جاري الحفظ...';
+      clearTimeout(autoSaveTimer);
+      autoSaveTimer = setTimeout(() => saveCurrentReport(false), 550);
     }
 
-    function ensureAreaOption(area) {
-      if (!area) return;
-      if (![...areaSelect.options].some((o) => o.value === area)) {
-        const opt = document.createElement('option');
-        opt.value = area;
-        opt.textContent = area;
-        areaSelect.appendChild(opt);
-      }
+    async function saveCurrentReport(notify = true) {
+      const data = collectFormData();
+      if (!data.date) return;
+      if (data.repName) localStorage.setItem('tessil_default_rep', data.repName);
+      await dbPut(data);
+      saveStatusEl.textContent = 'محفوظ ✓';
+      if (notify) showToast('تم حفظ التقرير في قاعدة بيانات الهاتف ✅');
     }
 
-    async function saveReport() {
-      const payload = collectReport();
-      localStorage.setItem('tessil_report_' + payload.date, JSON.stringify(payload));
-      if (db) {
-        const tx = db.transaction(STORE_REPORTS, 'readwrite');
-        tx.objectStore(STORE_REPORTS).put(payload);
-      }
-      setStatus('تم الحفظ ' + payload.date);
-    }
+    async function loadReportForDate(isoDate) {
+      reportDateEl.value = isoDate;
+      updateDateBadges(isoDate);
+      const record = await dbGet(isoDate);
 
-    async function loadReport(dateStr) {
-      let rec = null;
-      if (db) {
-        rec = await new Promise((res) => {
-          const tx = db.transaction(STORE_REPORTS, 'readonly');
-          const r = tx.objectStore(STORE_REPORTS).get(dateStr);
-          r.onsuccess = () => res(r.result || null);
-          r.onerror = () => res(null);
-        });
-      }
-      if (!rec) {
-        const raw = localStorage.getItem('tessil_report_' + dateStr);
-        if (raw) rec = JSON.parse(raw);
-      }
-      applyReport(rec);
-      setStatus(rec ? 'محفوظ: ' + dateStr : 'تقرير جديد: ' + dateStr);
-    }
-
-    async function loadMaster() {
-      const raw = localStorage.getItem('tessil_master_areas');
-      masterAreas = raw ? JSON.parse(raw) : [];
-      if (db) {
-        const list = await new Promise((res) => {
-          const tx = db.transaction(STORE_MASTER, 'readonly');
-          const r = tx.objectStore(STORE_MASTER).getAll();
-          r.onsuccess = () => res(r.result || []);
-          r.onerror = () => res(masterAreas);
-        });
-        if (list.length) masterAreas = list;
-      }
-      renderMaster();
-    }
-
-    function renderMaster() {
-      const current = areaSelect.value;
-      areaSelect.innerHTML = '<option value="">اختر المنطقة</option>';
-      const areas = [...new Set(masterAreas.map((m) => m.area).filter(Boolean))];
-      areas.forEach((a) => ensureAreaOption(a));
-      if (current) areaSelect.value = current;
-      document.getElementById('masterListPreview').textContent =
-        masterAreas.length ? masterAreas.map((m) => `${m.area} - ${m.doctor} (${m.ph1 || ''})`).join(' | ') : 'لا توجد سجلات بعد.';
-    }
-
-    function getPos(e) {
-      const rect = sigCanvas.getBoundingClientRect();
-      const src = e.touches ? e.touches[0] : e;
-      return { x: src.clientX - rect.left, y: src.clientY - rect.top };
-    }
-    sigCanvas.addEventListener('pointerdown', (e) => { drawing = true; const p = getPos(e); sigCtx.beginPath(); sigCtx.moveTo(p.x, p.y); });
-    sigCanvas.addEventListener('pointermove', (e) => { if (!drawing) return; const p = getPos(e); sigCtx.lineWidth = 2; sigCtx.lineCap = 'round'; sigCtx.lineTo(p.x, p.y); sigCtx.stroke(); });
-    window.addEventListener('pointerup', () => { drawing = false; });
-
-    document.getElementById('clearSigBtn').onclick = () => sigCtx.clearRect(0, 0, sigCanvas.width, sigCanvas.height);
-    document.getElementById('addRowBtn').onclick = () => { reportBody.appendChild(createRow({}, reportBody.rows.length)); recalcTotals(); };
-    document.getElementById('saveBtn').onclick = saveReport;
-    document.getElementById('printBtn').onclick = () => {
-      if (window.location.protocol === 'file:' && typeof AndroidPrint !== 'undefined') {
-        window.location.href = 'print://report';
+      tableBody.innerHTML = '';
+      if (record) {
+        repNameEl.value = record.repName || '';
+        areaNameEl.value = record.areaName || '';
+        supervisorNotesEl.value = record.supervisorNotes || '';
+        const rows = record.rows && record.rows.length ? record.rows : Array(8).fill({});
+        rows.forEach(r => createRow(r));
+        loadSignature(record.signature || null);
+        saveStatusEl.textContent = 'محفوظ ✓';
       } else {
-        window.print();
+        repNameEl.value = localStorage.getItem('tessil_default_rep') || '';
+        areaNameEl.value = '';
+        supervisorNotesEl.value = '';
+        for (let i = 0; i < 8; i++) createRow({});
+        loadSignature(null);
+        saveStatusEl.textContent = 'تقرير جديد';
       }
-    };
-    document.getElementById('toggleMasterBtn').onclick = () => document.getElementById('masterPanel').classList.toggle('active');
-    document.getElementById('addMasterBtn').onclick = () => {
-      const item = {
-        area: document.getElementById('mArea').value.trim(),
-        doctor: document.getElementById('mDoctor').value.trim(),
-        specialty: document.getElementById('mSpecialty').value.trim(),
-        ph1: document.getElementById('mPh1').value.trim(),
-        ph2: document.getElementById('mPh2').value.trim(),
-        ph3: document.getElementById('mPh3').value.trim()
-      };
-      if (!item.area || !item.doctor) return;
-      masterAreas.push(item);
-      localStorage.setItem('tessil_master_areas', JSON.stringify(masterAreas));
-      if (db) {
-        const tx = db.transaction(STORE_MASTER, 'readwrite');
-        tx.objectStore(STORE_MASTER).add(item);
-      }
-      renderMaster();
-    };
-    document.getElementById('autoFillBtn').onclick = () => {
-      const selected = areaSelect.value;
-      const matches = masterAreas.filter((m) => !selected || m.area === selected);
-      if (!matches.length) return;
-      reportBody.innerHTML = '';
-      matches.forEach((m, i) => reportBody.appendChild(createRow(m, i)));
-      recalcTotals();
-    };
-    document.getElementById('prevDayBtn').onclick = () => shiftDate(-1);
-    document.getElementById('nextDayBtn').onclick = () => shiftDate(1);
-    function shiftDate(delta) {
-      const d = new Date(reportDateEl.value || todayISO());
-      d.setDate(d.getDate() + delta);
-      reportDateEl.value = d.toISOString().slice(0, 10);
-      loadReport(reportDateEl.value);
+      refreshDatalists();
+      calcTotals();
     }
-    reportDateEl.addEventListener('change', () => loadReport(reportDateEl.value));
 
-    document.getElementById('exportJsonBtn').onclick = () => {
-      const dump = { report: collectReport(), masterAreas };
-      const blob = new Blob([JSON.stringify(dump, null, 2)], { type: 'application/json' });
-      const a = document.createElement('a');
-      a.href = URL.createObjectURL(blob);
-      a.download = `tessil-report-${reportDateEl.value}.json`;
-      a.click();
-    };
-    document.getElementById('importJsonBtn').onclick = () => document.getElementById('importFileInput').click();
-    document.getElementById('importFileInput').addEventListener('change', async (e) => {
-      const file = e.target.files[0];
-      if (!file) return;
-      const parsed = JSON.parse(await file.text());
-      if (Array.isArray(parsed.masterAreas)) {
-        masterAreas = parsed.masterAreas;
-        localStorage.setItem('tessil_master_areas', JSON.stringify(masterAreas));
-        renderMaster();
-      }
-      if (parsed.report) {
-        reportDateEl.value = parsed.report.date || todayISO();
-        applyReport(parsed.report);
-        await saveReport();
+    function shiftDate(days) {
+      const [y, m, d] = reportDateEl.value.split('-').map(Number);
+      const dt = new Date(y, m - 1, d + days);
+      const off = dt.getTimezoneOffset() * 60000;
+      loadReportForDate(new Date(dt.getTime() - off).toISOString().slice(0, 10));
+    }
+
+    /* =====================================================
+       8. ربط الأحداث والسجل والنسخ الاحتياطي
+       ===================================================== */
+    repNameEl.addEventListener('input', scheduleAutoSave);
+    areaNameEl.addEventListener('input', () => {
+      refreshDatalists();
+      scheduleAutoSave();
+    });
+    areaNameEl.addEventListener('change', () => {
+      refreshDatalists();
+      const matchedArea = getSelectedAreaObject();
+      if (matchedArea) {
+        populateTableFromArea(matchedArea, false);
       }
     });
+    document.getElementById('loadAreaDoctorsBtn').addEventListener('click', () => {
+      const matchedArea = getSelectedAreaObject();
+      populateTableFromArea(matchedArea, false);
+    });
+    supervisorNotesEl.addEventListener('input', scheduleAutoSave);
 
-    (async function init() {
-      reportDateEl.value = todayISO();
-      buildEmptyRows();
-      db = await openDB();
-      await loadMaster();
-      await loadReport(reportDateEl.value);
-    })();
+    reportDateEl.addEventListener('change', () => {
+      if (reportDateEl.value) loadReportForDate(reportDateEl.value);
+    });
+    document.getElementById('prevDayBtn').addEventListener('click', () => shiftDate(-1));
+    document.getElementById('nextDayBtn').addEventListener('click', () => shiftDate(1));
+    document.getElementById('todayBtn').addEventListener('click', () => loadReportForDate(todayISO()));
+    document.getElementById('addRowBtn').addEventListener('click', () => {
+      createRow({});
+      scheduleAutoSave();
+    });
+    document.getElementById('saveBtn').addEventListener('click', () => saveCurrentReport(true));
+    document.getElementById('printBtn').addEventListener('click', async () => {
+      await saveCurrentReport(false);
+      window.print();
+    });
+
+    // نافذة السجل
+    const historyModal = document.getElementById('historyModal');
+    const historyList = document.getElementById('historyList');
+
+    document.getElementById('historyBtn').addEventListener('click', async () => {
+      const list = await dbGetAll();
+      historyList.innerHTML = '';
+      if (!list.length) {
+        historyList.innerHTML = '<p class="text-center text-slate-500 py-5 font-bold text-sm">لا توجد تقارير محفوظة بعد.</p>';
+      } else {
+        list.forEach(item => {
+          const visitsCount = (item.rows || []).filter(r => r.doctor && r.doctor.trim()).length;
+          const totalOrders = (item.rows || []).reduce((s, r) => s + (Number(r.qty1) || 0) + (Number(r.qty2) || 0) + (Number(r.qty3) || 0), 0);
+          const div = document.createElement('div');
+          div.className = 'border border-slate-300 rounded-lg p-2.5 mb-2 flex flex-wrap justify-between items-center gap-2 bg-slate-50';
+          div.innerHTML = `
+            <div class="text-xs">
+              <strong class="text-[#093255]">${escapeAttr(item.date)}</strong> — ${escapeAttr(item.repName || 'بدون اسم')}<br/>
+              <span class="text-slate-600">المنطقة: ${escapeAttr(item.areaName || '-')} | الزيارات: ${visitsCount} | الطلبات: ${totalOrders}</span>
+            </div>
+            <div class="flex gap-1.5">
+              <button type="button" class="open-btn px-3 py-1 rounded bg-[#0ea5a4] text-white text-xs font-bold">فتح</button>
+              <button type="button" class="del-btn px-3 py-1 rounded bg-red-600 text-white text-xs font-bold">حذف</button>
+            </div>
+          `;
+          div.querySelector('.open-btn').addEventListener('click', () => {
+            loadReportForDate(item.date);
+            historyModal.classList.remove('open');
+          });
+          div.querySelector('.del-btn').addEventListener('click', () => {
+            askConfirm(`هل تريد حذف تقرير يوم ${item.date}؟`, async () => {
+              await dbDelete(item.date);
+              div.remove();
+              showToast(`تم حذف تقرير ${item.date}`);
+              if (reportDateEl.value === item.date) loadReportForDate(item.date);
+            });
+          });
+          historyList.appendChild(div);
+        });
+      }
+      historyModal.classList.add('open');
+    });
+
+    document.getElementById('closeHistoryBtn').addEventListener('click', () => {
+      historyModal.classList.remove('open');
+    });
+
+    /* =====================================================
+       9. شاشة إدارة المناطق والأطباء وصيدليات كل طبيب
+       ===================================================== */
+    const areasModal = document.getElementById('areasModal');
+    const areasListContainer = document.getElementById('areasListContainer');
+    const areaDetailsEmpty = document.getElementById('areaDetailsEmpty');
+    const areaDetailsPanel = document.getElementById('areaDetailsPanel');
+    const editAreaNameInput = document.getElementById('editAreaNameInput');
+    const areaDoctorsList = document.getElementById('areaDoctorsList');
+    const addDoctorBtn = document.getElementById('addDoctorBtn');
+    const cancelEditDoctorBtn = document.getElementById('cancelEditDoctorBtn');
+
+    function resetDoctorForm() {
+      editingDoctorIndex = null;
+      document.getElementById('newDoctorNameInput').value = '';
+      document.getElementById('newDoctorAddressInput').value = '';
+      document.getElementById('newDoctorPh1Input').value = '';
+      document.getElementById('newDoctorPh2Input').value = '';
+      document.getElementById('newDoctorPh3Input').value = '';
+      addDoctorBtn.textContent = '➕ إضافة طبيب مع صيدلياته';
+      cancelEditDoctorBtn.classList.add('hidden');
+    }
+
+    cancelEditDoctorBtn.addEventListener('click', resetDoctorForm);
+
+    function renderAreasModal() {
+      areasListContainer.innerHTML = '';
+      if (!cachedAreas.length) {
+        areasListContainer.innerHTML = '<p class="text-center text-slate-500 text-xs py-4">لا توجد مناطق مسجلة</p>';
+      } else {
+        cachedAreas.forEach(area => {
+          const isActive = area.name === selectedAreaName;
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = `w-full text-right px-2.5 py-2 rounded-md border text-xs font-bold flex items-center justify-between transition ${
+            isActive
+              ? 'bg-[#0f4c81] text-white border-[#0f4c81]'
+              : 'bg-slate-50 text-slate-800 border-slate-200 hover:bg-sky-50'
+          }`;
+          const dCount = (area.doctors || []).length;
+          btn.innerHTML = `
+            <span class="truncate">${escapeAttr(area.name)}</span>
+            <span class="text-[10px] ${isActive ? 'bg-white/20' : 'bg-slate-200 text-slate-700'} px-1.5 py-0.5 rounded-full whitespace-nowrap mr-1">${dCount} أطباء</span>
+          `;
+          btn.addEventListener('click', () => {
+            selectedAreaName = area.name;
+            resetDoctorForm();
+            renderAreasModal();
+          });
+          areasListContainer.appendChild(btn);
+        });
+      }
+
+      const activeArea = cachedAreas.find(a => a.name === selectedAreaName);
+      if (!activeArea) {
+        areaDetailsEmpty.classList.remove('hidden');
+        areaDetailsPanel.classList.add('hidden');
+        return;
+      }
+
+      areaDetailsEmpty.classList.add('hidden');
+      areaDetailsPanel.classList.remove('hidden');
+      editAreaNameInput.value = activeArea.name || '';
+
+      areaDoctorsList.innerHTML = '';
+      const docs = activeArea.doctors || [];
+      if (!docs.length) {
+        areaDoctorsList.innerHTML = '<p class="text-slate-500 text-[11px] py-3 text-center">لا يوجد أطباء مضافون لهذه المنطقة</p>';
+      } else {
+        docs.forEach((doc, idx) => {
+          const phBadges = [doc.ph1, doc.ph2, doc.ph3]
+            .map((p, i) => p ? `<span class="bg-teal-100 text-teal-900 border border-teal-200 px-1.5 py-0.5 rounded text-[10px] font-bold">ص${i + 1}: ${escapeAttr(p)}</span>` : '')
+            .filter(Boolean)
+            .join(' ');
+          const row = document.createElement('div');
+          row.className = 'bg-white border border-slate-200 rounded-md p-2 flex flex-wrap items-center justify-between gap-2 text-xs';
+          row.innerHTML = `
+            <div class="flex flex-col gap-1 min-w-[160px] flex-1">
+              <div>
+                <strong class="text-[#093255]">${escapeAttr(doc.name)}</strong>
+                <span class="text-slate-500 mr-1">— ${escapeAttr(doc.address || 'بدون موقع')}</span>
+              </div>
+              <div class="flex flex-wrap gap-1">${phBadges || '<span class="text-slate-400 text-[10px]">لا توجد صيدليات مربوطة</span>'}</div>
+            </div>
+            <div class="flex items-center gap-1 shrink-0">
+              <button type="button" class="edit-doc-btn text-indigo-700 bg-indigo-50 hover:bg-indigo-100 border border-indigo-200 px-2 py-1 rounded text-[11px] font-bold">تعديل</button>
+              <button type="button" class="del-doc-btn text-red-600 bg-red-50 hover:bg-red-100 border border-red-200 px-2 py-1 rounded text-[11px] font-bold">حذف</button>
+            </div>
+          `;
+          row.querySelector('.edit-doc-btn').addEventListener('click', () => {
+            editingDoctorIndex = idx;
+            document.getElementById('newDoctorNameInput').value = doc.name || '';
+            document.getElementById('newDoctorAddressInput').value = doc.address || '';
+            document.getElementById('newDoctorPh1Input').value = doc.ph1 || '';
+            document.getElementById('newDoctorPh2Input').value = doc.ph2 || '';
+            document.getElementById('newDoctorPh3Input').value = doc.ph3 || '';
+            addDoctorBtn.textContent = '💾 حفظ تعديل الطبيب';
+            cancelEditDoctorBtn.classList.remove('hidden');
+          });
+          row.querySelector('.del-doc-btn').addEventListener('click', async () => {
+            activeArea.doctors.splice(idx, 1);
+            await areasPut(activeArea);
+            await loadAreasIntoCache();
+            if (editingDoctorIndex === idx) resetDoctorForm();
+            renderAreasModal();
+            showToast('تم حذف الطبيب');
+          });
+          areaDoctorsList.appendChild(row);
+        });
+      }
+    }
+
+    document.getElementById('areasBtn').addEventListener('click', async () => {
+      await loadAreasIntoCache();
+      if (!selectedAreaName && cachedAreas.length > 0) {
+        selectedAreaName = cachedAreas[0].name;
+      }
+      resetDoctorForm();
+      renderAreasModal();
+      areasModal.classList.add('open');
+    });
+
+    document.getElementById('closeAreasBtn').addEventListener('click', () => {
+      areasModal.classList.remove('open');
+      resetDoctorForm();
+      refreshDatalists();
+    });
+
+    document.getElementById('addAreaBtn').addEventListener('click', async () => {
+      const input = document.getElementById('newAreaInput');
+      const name = input.value.trim();
+      if (!name) return showToast('أدخل اسم المنطقة أولاً');
+      if (cachedAreas.some(a => a.name.trim() === name)) {
+        return showToast('هذه المنطقة مسجلة بالفعل');
+      }
+      const newArea = { name, doctors: [] };
+      await areasPut(newArea);
+      input.value = '';
+      await loadAreasIntoCache();
+      selectedAreaName = name;
+      resetDoctorForm();
+      renderAreasModal();
+      showToast('تمت إضافة المنطقة بنجاح ✅');
+    });
+
+    document.getElementById('renameAreaBtn').addEventListener('click', async () => {
+      const activeArea = cachedAreas.find(a => a.name === selectedAreaName);
+      if (!activeArea) return;
+      const newName = editAreaNameInput.value.trim();
+      if (!newName) return showToast('اسم المنطقة لا يمكن أن يكون فارغاً');
+      if (newName === activeArea.name) return showToast('الاسم لم يتغير');
+      if (cachedAreas.some(a => a.name === newName)) return showToast('يوجد منطقة أخرى بنفس هذا الاسم');
+      const updated = { name: newName, doctors: activeArea.doctors || [] };
+      await areasDelete(activeArea.name);
+      await areasPut(updated);
+      await loadAreasIntoCache();
+      selectedAreaName = newName;
+      renderAreasModal();
+      showToast('تم تحديث اسم المنطقة ✅');
+    });
+
+    document.getElementById('deleteAreaBtn').addEventListener('click', () => {
+      const activeArea = cachedAreas.find(a => a.name === selectedAreaName);
+      if (!activeArea) return;
+      askConfirm(`هل تريد حذف منطقة "${activeArea.name}" وجميع الأطباء والصيدليات بداخلها؟`, async () => {
+        await areasDelete(activeArea.name);
+        await loadAreasIntoCache();
+        selectedAreaName = cachedAreas.length ? cachedAreas[0].name : null;
+        resetDoctorForm();
+        renderAreasModal();
+        showToast('تم حذف المنطقة');
+      });
+    });
+
+    addDoctorBtn.addEventListener('click', async () => {
+      const activeArea = cachedAreas.find(a => a.name === selectedAreaName);
+      if (!activeArea) return;
+      const name = document.getElementById('newDoctorNameInput').value.trim();
+      const address = document.getElementById('newDoctorAddressInput').value.trim();
+      const ph1 = document.getElementById('newDoctorPh1Input').value.trim();
+      const ph2 = document.getElementById('newDoctorPh2Input').value.trim();
+      const ph3 = document.getElementById('newDoctorPh3Input').value.trim();
+      if (!name) return showToast('أدخل اسم الطبيب / الطبيبة');
+      const docObj = { name, address, ph1, ph2, ph3 };
+      activeArea.doctors = activeArea.doctors || [];
+      if (editingDoctorIndex !== null && activeArea.doctors[editingDoctorIndex]) {
+        activeArea.doctors[editingDoctorIndex] = docObj;
+        showToast('تم تعديل بيانات الطبيب وصيدلياته ✅');
+      } else {
+        activeArea.doctors.push(docObj);
+        showToast('تمت إضافة الطبيب وصيدلياته بنجاح ✅');
+      }
+      await areasPut(activeArea);
+      resetDoctorForm();
+      await loadAreasIntoCache();
+      renderAreasModal();
+    });
+
+    // النسخ الاحتياطي والاستعادة JSON (يشمل التقارير اليومية + المناطق)
+    document.getElementById('exportBtn').addEventListener('click', async () => {
+      const reports = await dbGetAll();
+      const areas = await areasGetAll();
+      const payload = { version: 3, exportedAt: new Date().toISOString(), reports, areas };
+      const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `tessil-full-backup-${todayISO()}.json`;
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast(`تم تحميل نسخة احتياطية (${reports.length} تقرير، ${areas.length} منطقة) ✅`);
+    });
+
+    document.getElementById('importInput').addEventListener('change', async (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+      try {
+        const parsed = JSON.parse(await file.text());
+        let rCount = 0;
+        let aCount = 0;
+        if (Array.isArray(parsed)) {
+          for (const item of parsed) {
+            if (item && item.date) { await dbPut(item); rCount++; }
+          }
+        } else if (parsed && typeof parsed === 'object') {
+          if (Array.isArray(parsed.reports)) {
+            for (const item of parsed.reports) {
+              if (item && item.date) { await dbPut(item); rCount++; }
+            }
+          }
+          if (Array.isArray(parsed.areas)) {
+            for (const area of parsed.areas) {
+              if (area && area.name) { await areasPut(area); aCount++; }
+            }
+          }
+        } else {
+          return showToast('صيغة ملف النسخ الاحتياطي غير صحيحة');
+        }
+        await loadAreasIntoCache();
+        showToast(`تمت استعادة ${rCount} تقرير و${aCount} منطقة بنجاح ✅`);
+        loadReportForDate(reportDateEl.value);
+      } catch {
+        showToast('تعذر قراءة ملف النسخ الاحتياطي');
+      }
+      e.target.value = '';
+    });
+
+    // التهيئة عند التشغيل
+    window.addEventListener('DOMContentLoaded', async () => {
+      await openDB();
+      await seedMasterAreasIfFirstTime();
+      await loadAreasIntoCache();
+      await seedDemoDataIfFirstTime();
+      resizeSigCanvas(false);
+      await loadReportForDate(todayISO());
+    });
+
+    window.addEventListener('resize', () => resizeSigCanvas(true));
   </script>
 </body>
 </html>
